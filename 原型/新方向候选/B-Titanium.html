@@ -1,0 +1,3031 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DuoGlide · 方向 B · 钛银精密仪表</title>
+<style>
+/* ============ 方向 B · TITANIUM / 钛银精密硬件仪表 ============ */
+:root{
+  --bg:#D7D4CC; --ink:#1C1C19; --ink-2:#615E56; --ink-3:#928D82;
+  --surface:#F1EFE9; --surface-2:#FBFAF6; --surface-3:#E2DED4; --slot:#DCD8CD;
+  --line:rgba(28,28,26,.13); --line-strong:rgba(28,28,26,.26); --line-soft:rgba(28,28,26,.08);
+  --accent:#FF4B1F; --accent-2:#FF7A4D; --accent-deep:#E23E14; --accent-deep2:#BE300B; --accent-ink:#FFF9F2;
+  --ink-panel:#22221E; --ink-panel-2:#2C2C27; --ink-panel-line:#3A3933; --ivory:#F2EFE6; --ivory-2:#B7B2A6;
+  --green:#2F9A64; --red:#E23A2E;
+  --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.42'/%3E%3C/svg%3E");
+  --shadow:0 20px 44px rgba(45,38,22,.16);
+  --shadow-sm:0 10px 22px rgba(45,38,22,.10);
+  --font-body:"MiSans","Microsoft YaHei UI","PingFang SC","Noto Sans SC","Roboto",sans-serif;
+  --font-mono:"Cascadia Mono","Consolas","Roboto Mono",monospace;
+  --dur-fast:130ms; --dur-mid:220ms; --dur-panel:300ms;
+  --ease-out:cubic-bezier(.2,.75,.25,1); --ease-spring:cubic-bezier(.22,.85,.25,1);
+}
+html[data-accent]{ --accent:#FF4B1F; --accent-2:#FF7A4D; --accent-deep:#E23E14; --accent-deep2:#BE300B; }
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  min-height:100vh;
+  background:
+    radial-gradient(900px 560px at 86% -12%, rgba(255,255,255,.55), transparent 60%),
+    repeating-linear-gradient(90deg, transparent 0 47px, rgba(28,28,26,.03) 47px 48px),
+    repeating-linear-gradient(0deg, transparent 0 47px, rgba(28,28,26,.03) 47px 48px),
+    linear-gradient(180deg,#DCD9D1,#CECBC2);
+  color:var(--ink);font-family:var(--font-body);-webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:none;padding:0;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:inherit}
+[hidden]{display:none !important}
+.ic{width:1em;height:1em;display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* page chrome */
+.page-head{max-width:1400px;margin:0 auto;padding:26px 32px 18px;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:16px}
+.mark{width:50px;height:50px;border-radius:12px;display:grid;place-items:center;color:var(--accent-ink);background:linear-gradient(160deg,#FF6238,#E23E14);box-shadow:0 6px 0 #C5350E,0 14px 24px rgba(160,50,15,.25)}
+.mark svg{width:25px;height:25px;fill:currentColor;stroke:none}
+.eyebrow{margin:0 0 4px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-2);font-family:var(--font-mono)}
+.page-head h1{margin:0;font-size:27px;font-weight:800;letter-spacing:.01em;color:#1A1A17}
+.page-head h1 span{color:var(--ink-2);font-family:var(--font-mono);font-weight:600;font-size:13px;letter-spacing:.14em;margin-left:12px}
+.head-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.backlink{font-size:12px;color:#2A2925;text-decoration:none;border:1px solid var(--line-strong);border-radius:8px;padding:9px 16px;background:#F5F3EE;font-family:var(--font-mono);font-weight:600;box-shadow:0 2px 0 rgba(28,28,26,.14);transition:transform var(--dur-fast)}
+.backlink:hover{transform:translateY(-1px)}
+main{max-width:1400px;margin:0 auto;padding:0 24px 46px}
+.stage-wrap{width:100%;display:flex;justify-content:center}
+#stageScale{position:relative}
+
+/* stage */
+.stage{
+  position:absolute;top:0;left:0;width:1280px;height:960px;overflow:hidden;overflow:clip;
+  transform-origin:top left;border-radius:16px;background:#DDD9D0;
+  box-shadow:0 0 0 1px rgba(28,28,26,.22),0 0 0 4px #CFCBC1,0 22px 48px rgba(40,34,20,.24);
+  user-select:none;
+}
+.underlying{position:absolute;inset:0;overflow:hidden}
+.scene-a{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(700px 440px at 82% 22%, rgba(255,255,255,.75), transparent 64%),
+    radial-gradient(560px 380px at 10% 88%, rgba(255,75,31,.10), transparent 62%),
+    repeating-linear-gradient(0deg, transparent 0 5px, rgba(28,28,26,.025) 5px 6px),
+    linear-gradient(180deg,#E4E1D9 0%,#D2CEC4 100%);
+}
+.scene-a::before{content:"";position:absolute;left:0;right:0;top:206px;height:3px;background:var(--accent);width:26%;}
+.scene-a::after{content:"STUDIO DECK";position:absolute;right:72px;top:112px;padding:8px 16px;border:2px solid var(--ink);border-radius:4px;color:var(--ink);font-family:var(--font-mono);font-size:15px;font-weight:700;letter-spacing:.16em;transform:rotate(-4deg);background:rgba(251,250,246,.7)}
+.under-kicker{position:absolute;left:68px;top:98px;margin:0;font-size:17px;letter-spacing:.18em;color:var(--ink-2);font-family:var(--font-mono)}
+.under-title{position:absolute;left:64px;top:246px;margin:0;font-size:94px;font-weight:800;letter-spacing:.01em;color:var(--ink);line-height:1.06;white-space:nowrap}
+.under-sub{position:absolute;left:68px;top:392px;margin:0;font-size:26px;color:var(--ink-2)}
+.under-chip{position:absolute;right:68px;bottom:86px;font-size:15px;color:var(--ink-2);font-family:var(--font-mono);border-top:2px solid var(--ink);padding-top:10px;letter-spacing:.08em}
+
+/* gesture bars */
+.gesture-bar{position:absolute;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:center;gap:12px;height:42px;color:var(--ink-2);padding:0 36px;touch-action:none}
+.gesture-bar.top{top:0;background:rgba(241,239,233,.88);border-bottom:1px solid var(--line-strong)}
+.gesture-bar.bottom{bottom:0;background:rgba(241,239,233,.88);border-top:1px solid var(--line-strong)}
+.bar-handle{display:block;width:88px;height:5px;border-radius:3px;background:var(--ink)}
+.bar-label{font-size:13px;letter-spacing:.12em;font-family:var(--font-mono);color:var(--ink-2)}
+.gesture-bar.top:hover .bar-handle,.gesture-bar.bottom:hover .bar-handle{background:var(--accent)}
+#bottomCharge{position:absolute;left:0;bottom:0;height:4px;width:calc(var(--charge,0) * 100%);background:var(--accent);pointer-events:none}
+.gesture-bar.bottom.charging .bar-handle{background:var(--accent)}
+.gesture-bar.bottom.fired .bar-handle{width:128px;background:var(--accent)}
+.scrim{position:absolute;inset:0;z-index:30;background:rgba(28,26,20,.45);opacity:0;pointer-events:none;transition:opacity var(--dur-mid) var(--ease-out)}
+.scrim.show{opacity:1;pointer-events:auto}
+
+/* panels */
+.panel{position:absolute;left:0;right:0;z-index:40;will-change:transform}
+.control-panel{
+  top:0;height:100%;display:flex;flex-direction:column;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 3px, rgba(255,255,255,.16) 3px 4px),
+    linear-gradient(180deg,#F0EEE8 0%,#E5E2D9 100%);
+  transform:translateY(-101%);pointer-events:none;visibility:hidden;overflow:hidden;
+  transition:transform var(--dur-panel) var(--ease-spring),visibility 0s linear var(--dur-panel);
+}
+.control-panel.open{transform:translateY(0);pointer-events:auto;visibility:visible;transition:transform var(--dur-panel) var(--ease-spring),visibility 0s}
+.control-panel::after,.recents-panel::after,.drawer-panel::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.032;background-image:var(--noise);z-index:9}
+.recents-panel,.drawer-panel{
+  top:0;bottom:0;z-index:40;display:flex;flex-direction:column;padding:26px 34px 20px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 3px, rgba(255,255,255,.16) 3px 4px),
+    linear-gradient(180deg,#EFEDE6 0%,#E1DED5 100%);
+  transform:translateY(101%);pointer-events:none;visibility:hidden;
+  transition:transform var(--dur-panel) var(--ease-spring),visibility 0s linear var(--dur-panel);
+}
+.recents-panel.open,.drawer-panel.open{transform:translateY(0);pointer-events:auto;visibility:visible;transition:transform var(--dur-panel) var(--ease-spring),visibility 0s}
+.stage.panel-open .under-kicker,.stage.panel-open .under-title,.stage.panel-open .under-sub,.stage.panel-open .under-chip,.stage.sheet-open .under-kicker,.stage.sheet-open .under-title,.stage.sheet-open .under-sub,.stage.sheet-open .under-chip{visibility:hidden}
+.stage.sheet-open .panel{visibility:hidden !important}
+.stage.sheet-open .gesture-bar{visibility:hidden}
+.stage.recording .gesture-bar,.stage.panel-open .gesture-bar{visibility:hidden}
+
+/* shared controls */
+.ic-btn{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;flex:none;font-size:20px;color:var(--ivory);background:#2C2C27;border:1px solid #44433C;box-shadow:0 2px 0 #141411;transition:background var(--dur-fast),transform var(--dur-fast)}
+.ic-btn:hover{background:#3A3932}
+.ic-btn:active{transform:translateY(1px);box-shadow:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 22px;border-radius:9px;font-size:20px;font-weight:700;letter-spacing:.01em;white-space:nowrap;border:1px solid var(--line-strong);background:linear-gradient(180deg,#FCFBF8,#ECEAE3);color:var(--ink);box-shadow:0 3px 0 rgba(28,28,26,.22),0 6px 14px rgba(40,34,20,.08);transition:transform var(--dur-fast),box-shadow var(--dur-fast),background var(--dur-fast),color var(--dur-fast)}
+.btn .ic{font-size:21px}
+.btn:hover{background:linear-gradient(180deg,#fff,#F3F1EB)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(28,28,26,.22)}
+.btn.primary{background:linear-gradient(180deg,#FF6138,#EB4418);color:#FFF9F2;border-color:#C9380F;box-shadow:0 3px 0 #A92D09,0 10px 18px rgba(200,60,20,.22)}
+.btn.primary:hover{filter:brightness(1.04)}
+.btn.ghost{background:linear-gradient(180deg,#FCFBF8,#ECEAE3)}
+.btn.small{min-height:42px;padding:0 16px;font-size:17px;border-radius:8px;box-shadow:0 2px 0 rgba(28,28,26,.20)}
+.btn.small .ic{font-size:18px}
+.btn.icon-only{width:48px;padding:0;flex:none}
+.btn.small.icon-only{width:42px;min-height:42px}
+.mini-label{font-size:11px;letter-spacing:.16em;color:var(--ink-3);font-family:var(--font-mono);font-weight:600;text-transform:uppercase}
+
+/* topbar — charcoal faceplate */
+.console-topbar{height:72px;flex:none;display:flex;align-items:center;gap:22px;padding:0 34px;background:
+  radial-gradient(circle at 16px 50%, #6B695F 0 2px, #1B1B18 2.5px 3.8px, transparent 4.3px) left center/34px 100% no-repeat,
+  radial-gradient(circle at calc(100% - 16px) 50%, #6B695F 0 2px, #1B1B18 2.5px 3.8px, transparent 4.3px) right center/34px 100% no-repeat,
+  repeating-linear-gradient(90deg, rgba(255,255,255,.024) 0 1px, transparent 1px 3px),
+  linear-gradient(180deg,#282823 0%,#1D1D1A 56%,#171714 100%);
+  border-bottom:1px solid #0C0C0A;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 2px 0 rgba(255,255,255,.09),0 6px 18px rgba(0,0,0,.18);color:var(--ivory);position:relative;z-index:10}
+.tb-brand{display:flex;align-items:center;gap:12px;flex:none}
+.tb-mark{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(160deg,#FF6238,#E23E14);color:#FFF9F2;box-shadow:0 2px 0 #A92D09,inset 0 1px 0 rgba(255,255,255,.35)}
+.tb-mark svg{width:20px;height:20px;fill:currentColor;stroke:none}
+.tb-name{display:flex;flex-direction:column;line-height:1.1}
+.tb-name b{font-size:18px;letter-spacing:.12em;font-weight:800;color:#F5F2E9}
+.tb-name small{font-family:var(--font-mono);font-size:9px;letter-spacing:.2em;color:#9C978B;margin-top:4px}
+.page-nav{display:flex;align-items:center;gap:4px;padding:4px;border-radius:10px;background:#131311;border:1px solid #34332D;margin:0 auto;box-shadow:inset 0 2px 4px rgba(0,0,0,.5)}
+.page-nav button{height:36px;padding:0 20px;border-radius:7px;display:flex;align-items:center;gap:7px;font-size:17px;font-weight:700;color:#A5A094;white-space:nowrap;transition:background var(--dur-fast),color var(--dur-fast)}
+.page-nav button .pn-idx{font-family:var(--font-mono);font-size:10px;opacity:.55}
+.page-nav button:hover{color:#F2EFE6;background:#262622}
+.page-nav button.on{background:linear-gradient(180deg,#FF6138,#EB4418);color:#FFF9F2;box-shadow:0 2px 0 #A92D09,inset 0 1px 0 rgba(255,255,255,.3)}
+.page-nav button.on .pn-idx{opacity:.7}
+.tb-right{display:flex;align-items:center;gap:14px;flex:none}
+.tb-clock{display:flex;align-items:baseline;gap:9px}
+.tb-clock span{font-family:var(--font-mono);font-weight:700;font-size:24px;color:#F5F2E9;line-height:1;letter-spacing:.02em}
+.tb-clock small{font-size:13px;color:#9C978B}
+.tb-status{display:flex;align-items:center;gap:6px}
+.tb-chip{position:relative;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;background:#2C2C27;border:1px solid #3E3D36;color:#D6D2C7;font-size:16px}
+.tb-chip.dim{opacity:.45}
+.tb-chip .led{position:absolute;right:3px;bottom:3px;width:5px;height:5px;border-radius:50%;background:#6D6A60}
+.tb-chip .led.on{background:#4FD08A;box-shadow:0 0 5px rgba(79,208,138,.8)}
+.tb-battery{display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:16px;font-weight:700;color:#F2EFE6}
+.bat-bar{width:38px;height:16px;border-radius:4px;border:1.5px solid #8D887C;padding:2px;background:#131311;position:relative}
+.bat-bar::after{content:"";position:absolute;right:-5px;top:4px;width:3px;height:6px;border-radius:0 1px 1px 0;background:#8D887C}
+.bat-bar i{display:block;height:100%;border-radius:1px;background:linear-gradient(90deg,#FF6138,#FF9C7D)}
+.tb-right .ic-btn{background:#2C2C27;border-color:#44433C;color:#EDE9DF;box-shadow:0 2px 0 #0F0F0D}
+
+/* pager */
+.cp-pager{position:relative;flex:1;min-height:0}
+.cp-page{position:absolute;inset:0;display:flex;flex-direction:column;min-height:0;opacity:0;visibility:hidden;transform:translateX(18px);pointer-events:none;transition:opacity var(--dur-mid) var(--ease-out),transform var(--dur-mid) var(--ease-out),visibility 0s linear var(--dur-mid)}
+.cp-page.page-active{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity var(--dur-mid) var(--ease-out),transform var(--dur-mid) var(--ease-out),visibility 0s}
+
+/* main */
+.cp-main{padding:18px 32px 20px}
+.dash-grid{flex:1;min-height:0;display:grid;grid-template-columns:388px 1fr;gap:16px}
+.dash-left,.dash-right{display:flex;flex-direction:column;gap:14px;min-height:0;min-width:0}
+/* dark OLED instrument panel — machined bezel, corner screws, dot-matrix grid */
+.hud-card{
+  flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;padding:22px 24px;border-radius:14px;
+  background:
+    radial-gradient(circle at 15px 15px,#5C594C 0 2px,#151410 2.6px 4.3px,transparent 4.8px) top left no-repeat,
+    radial-gradient(circle at calc(100% - 15px) 15px,#5C594C 0 2px,#151410 2.6px 4.3px,transparent 4.8px) top right no-repeat,
+    radial-gradient(circle at 15px calc(100% - 15px),#5C594C 0 2px,#151410 2.6px 4.3px,transparent 4.8px) bottom left no-repeat,
+    radial-gradient(circle at calc(100% - 15px) calc(100% - 15px),#5C594C 0 2px,#151410 2.6px 4.3px,transparent 4.8px) bottom right no-repeat,
+    radial-gradient(circle, rgba(255,255,255,.045) 1px, transparent 1.15px) 0 0/18px 18px,
+    radial-gradient(340px 220px at 88% 4%, rgba(255,75,31,.15), transparent 65%),
+    repeating-linear-gradient(0deg, transparent 0 3px, rgba(255,255,255,.018) 3px 4px),
+    linear-gradient(180deg,#2A2A24 0%,#1D1D19 100%);
+  background-repeat:no-repeat,no-repeat,no-repeat,no-repeat,repeat,no-repeat,repeat,repeat;
+  border:1px solid #0E0E0C;color:var(--ivory);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.08),inset 0 0 0 3px #181815,0 0 0 1px rgba(255,255,255,.05),0 10px 24px rgba(40,34,20,.22);
+  position:relative;overflow:hidden;
+}
+.hud-head,.hud-mode,.hud-metrics,.hud-mem{position:relative;z-index:1}
+.hud-head{display:flex;align-items:center;justify-content:space-between}
+.hud-head .mini-label{color:#938F83}
+.hud-live{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;color:#FF8E69}
+.hud-live i{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px rgba(255,75,31,.85)}
+.hud-mode{flex:1;display:flex;flex-direction:column;justify-content:center;padding:6px 0 10px;border-bottom:1px solid #36352F}
+.hud-mode-label{display:flex;align-items:center;gap:8px;font-size:16px;color:#A6A194;font-weight:600}
+.hud-mode-label .ic{font-size:18px;color:var(--accent)}
+.hud-mode-val{font-size:64px;font-weight:800;line-height:1.08;margin-top:2px;color:#F6F2E8;letter-spacing:.01em}
+.hud-mode-bars{display:flex;gap:5px;margin-top:8px;width:156px}
+.hud-mode-bars i{flex:1;height:8px;border-radius:1px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 7px,transparent 7px 9px)}
+.hud-mode-bars i.on{background:repeating-linear-gradient(90deg,#FF7A4D 0 7px,transparent 7px 9px);filter:drop-shadow(0 0 4px rgba(255,75,31,.55))}
+.hud-metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px;flex:none}
+.hud-metric{background:linear-gradient(180deg,#181815,#151512);border:1px solid #35342D;border-radius:6px;padding:9px 12px;display:flex;flex-direction:column;gap:3px;min-width:0;box-shadow:inset 0 1px 3px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.04)}
+.hm-label{display:flex;align-items:center;gap:6px;font-size:13px;color:#949084;white-space:nowrap;font-family:var(--font-mono)}
+.hm-label .ic{font-size:14px}
+.hud-metric b{font-family:var(--font-mono);font-size:21px;font-weight:700;color:#F2EFE5;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud-mem{margin-top:auto;flex:none;padding:11px 12px;border-radius:6px;background:linear-gradient(180deg,#181815,#151512);border:1px solid #35342D;box-shadow:inset 0 1px 3px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.04)}
+.hud-mem-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.hud-mem-head b{font-family:var(--font-mono);font-size:24px;font-weight:700;color:#F6F2E8}
+.hud-mem-bar{display:flex;gap:4px}
+.hud-mem-bar i{flex:1;height:9px;border-radius:1px;background:#26251F}
+.hud-mem-bar i.on{background:linear-gradient(180deg,#FF7A4D,#FF4B1F);box-shadow:0 0 8px rgba(255,75,31,.35)}
+/* tactile ivory fader */
+.fader-card{flex:none;background:linear-gradient(180deg,#FCFBF8,#EEECE5);border:1px solid var(--line-strong);border-radius:12px;padding:12px 20px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 3px 0 rgba(28,28,26,.16),0 10px 20px rgba(40,34,20,.08)}
+.slider-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;min-height:56px}
+.fader-card .slider-row{grid-template-columns:1fr auto;grid-template-areas:"label out" "range range";gap:2px 12px;min-height:0}
+.fader-card .slider-label{grid-area:label}.fader-card output{grid-area:out}.fader-card input[type=range]{grid-area:range}
+.slider-label{font-size:17px;color:var(--ink-2);white-space:nowrap;font-weight:700}
+.slider-row output{font-family:var(--font-mono);font-weight:700;font-size:20px;color:var(--ink);min-width:70px;text-align:right}
+.fader-card output{color:var(--ink);min-width:0;text-align:right;font-size:23px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;background:transparent;cursor:pointer;margin:0;--fill:50%}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:3px;border:1px solid rgba(28,28,26,.36);background:
+  repeating-linear-gradient(90deg,transparent 0 11px,rgba(28,28,26,.26) 11px 12px) 0 -5px/100% 4px no-repeat,
+  linear-gradient(90deg,var(--accent) var(--fill),#D6D2C7 var(--fill));
+  box-shadow:inset 0 1px 2px rgba(28,28,26,.22),0 1px 0 rgba(255,255,255,.6)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;border-radius:50%;margin-top:-9px;background:
+  repeating-conic-gradient(from 0deg,#FBF9F4 0 12deg,#E6E0D3 12deg 24deg);
+  border:2px solid var(--ink);box-shadow:0 2px 0 rgba(28,28,26,.38),inset 0 0 0 4px #F4F0E7,inset 0 0 0 5px rgba(28,28,26,.18),inset 0 0 0 8px var(--accent)}
+input[type=range]::-moz-range-track{height:10px;border-radius:3px;border:1px solid rgba(28,28,26,.36);background:#D6D2C7}
+input[type=range]::-moz-range-progress{height:10px;border-radius:3px;background:var(--accent)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#FAF8F3;border:2px solid var(--ink)}
+.tile-section{flex:1;min-height:0;display:flex;flex-direction:column}
+.section-head{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;flex:none}
+.section-head .sec-idx{font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--accent);letter-spacing:.05em}
+.section-head h3{margin:0;font-size:22px;font-weight:800;color:var(--ink);letter-spacing:.01em}
+.section-head .mini-label{margin-left:auto;font-size:10px;letter-spacing:.18em}
+.tiles-page{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:12px;min-height:0;counter-reset:ch}
+.tile{display:flex;align-items:center;gap:12px;padding:12px 14px;text-align:left;border-radius:11px;min-height:0;background:
+  linear-gradient(180deg,rgba(255,255,255,.9) 0,rgba(255,255,255,0) 2px),
+  linear-gradient(180deg,#FCFBF8,#EFECE5);
+  border:1px solid var(--line-strong);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(28,28,26,.06),0 3px 0 rgba(28,28,26,.16),0 8px 16px rgba(40,34,20,.06);transition:transform var(--dur-fast),box-shadow var(--dur-fast),background var(--dur-fast),border-color var(--dur-fast);position:relative;overflow:hidden;counter-increment:ch}
+.tile::before{content:"CH-" counter(ch,decimal-leading-zero);position:absolute;right:11px;bottom:7px;font-family:var(--font-mono);font-size:9px;letter-spacing:.12em;color:var(--ink-3);opacity:.55}
+.tile::after{content:"";position:absolute;right:12px;top:11px;width:8px;height:8px;border-radius:2px;background:linear-gradient(180deg,#D9D3C5,#C8C1B2);border:1px solid rgba(28,28,26,.28);box-shadow:inset 0 1px 1px rgba(0,0,0,.18)}
+.tile:hover{background:linear-gradient(180deg,#fff,#F5F3ED);transform:translateY(-1px);box-shadow:0 4px 0 rgba(28,28,26,.16),0 10px 18px rgba(40,34,20,.08)}
+.tile:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(28,28,26,.18)}
+.tile.pulse{animation:pulse var(--dur-mid) var(--ease-out)}
+@keyframes pulse{0%{transform:scale(1)}40%{transform:scale(.955)}100%{transform:scale(1)}}
+.tile-ic{width:44px;height:44px;border-radius:9px;display:grid;place-items:center;flex:none;color:var(--ink);background:var(--surface-3);border:1px solid var(--line-strong);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+.tile-ic .ic{width:22px;height:22px}
+.tile-text{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.tile-name{font-size:20px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.tile-sub{font-size:13.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.tile.on{background:linear-gradient(180deg,#2F2F29 0%,#1E1E1A 100%);border-color:#11110E;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 0 rgba(255,75,31,.22),0 3px 0 #0D0D0B,0 8px 16px rgba(20,18,12,.22);color:var(--ivory)}
+.tile.on .tile-ic{background:linear-gradient(180deg,#FF6B40,#E84316);border-color:#A92D09;color:#FFF9F2;box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 0 10px rgba(255,75,31,.22)}
+.tile.on .tile-name{color:#F6F2E8}
+.tile.on .tile-sub{color:#B9B4A7}
+.tile.on::before{color:#8F8A7D;opacity:.65}
+.tile.on::after{content:"";position:absolute;right:12px;top:11px;width:8px;height:8px;border-radius:2px;background:linear-gradient(180deg,#FF8A5C,#FF4B1F);border:1px solid #A92D09;box-shadow:0 0 9px rgba(255,75,31,.85),inset 0 1px 0 rgba(255,255,255,.4)}
+.tile-jump{border-style:dashed;background:transparent;box-shadow:none;color:var(--ink-2)}
+.tile-jump::before{content:none}
+.tile-jump::after{display:none}
+.tile-jump .tile-ic{background:transparent;box-shadow:none;color:var(--ink-2)}
+.tile-jump:hover{background:rgba(255,255,255,.5);border-color:var(--ink)}
+.tile-jump:hover .tile-ic{color:var(--accent);border-color:var(--accent)}
+/* media */
+.media-card{flex:none;min-height:118px;display:flex;align-items:center;gap:14px;padding:13px 16px;border-radius:12px;background:linear-gradient(180deg,#FCFBF8,#EFECE5);border:1px solid var(--line-strong);box-shadow:0 3px 0 rgba(28,28,26,.16),0 10px 20px rgba(40,34,20,.08)}
+.media-art{width:76px;height:76px;border-radius:10px;border:1px solid var(--line-strong);background:linear-gradient(145deg,var(--tint,#FF8A5C),#FFF3E8);display:grid;place-items:center;color:var(--ink);font-size:30px;flex:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.45),inset 0 0 0 3px rgba(28,28,26,.12),0 2px 0 rgba(28,28,26,.18)}
+.media-art .ic{width:30px;height:30px}
+.media-main{flex:1;min-width:0}
+.media-top{display:flex;align-items:baseline;gap:12px}
+.media-info{display:flex;align-items:baseline;gap:10px;min-width:0;flex:1}
+.media-title{font-size:24px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+.media-artist{font-family:var(--font-mono);font-size:14px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.media-time{font-family:var(--font-mono);font-size:14px;color:var(--ink-2);white-space:nowrap;flex:none}
+.media-progress{height:12px;margin-top:11px;border-radius:3px;border:1px solid var(--line-strong);background:#DBD7CC;overflow:hidden;cursor:pointer;box-shadow:inset 0 1px 2px rgba(28,28,26,.2),0 1px 0 rgba(255,255,255,.6);position:relative}
+.media-progress::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 21px,rgba(28,28,26,.16) 21px 22px);pointer-events:none;z-index:1}
+.media-progress i{display:block;height:100%;width:38%;background:linear-gradient(90deg,#FF7A4D,#FF4B1F)}
+.media-ctrl{display:flex;align-items:center;gap:8px;flex:none}
+.media-btn{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:
+  repeating-conic-gradient(from 0deg,#FCFBF8 0 12deg,#EAE6DA 12deg 24deg);
+  border:1px solid var(--line-strong);box-shadow:0 2px 0 rgba(28,28,26,.24),inset 0 0 0 5px #F7F4EC,inset 0 0 0 6px rgba(28,28,26,.10),inset 0 1px 0 rgba(255,255,255,.8);color:var(--ink);font-size:20px;transition:transform var(--dur-fast),box-shadow var(--dur-fast),filter var(--dur-fast)}
+.media-btn .ic{width:19px;height:19px}
+.media-btn:hover{filter:brightness(1.03)}
+.media-btn:active{transform:translateY(2px);box-shadow:0 0 0 rgba(28,28,26,.22)}
+.media-btn.play{width:64px;border-radius:50%;background:linear-gradient(180deg,#FF6B40,#EB4418);color:#FFF9F2;border-color:#A92D09;box-shadow:0 3px 0 #A92D09,0 8px 14px rgba(200,60,20,.24),inset 0 0 0 3px rgba(255,255,255,.18),inset 0 1px 0 rgba(255,255,255,.4)}
+.media-btn.play:hover{filter:brightness(1.04)}
+.media-btn .icon-pause{display:none}.media-btn.play.playing .icon-play{display:none}.media-btn.play.playing .icon-pause{display:block}
+.media-btn.next .ic{transform:rotate(180deg)}
+.media-card.empty .media-art{background:var(--surface-3)}
+.media-card.empty .media-title{color:var(--ink-2)}
+.media-card.empty .media-progress,.media-card.empty .media-btn{opacity:.36;pointer-events:none}
+.panel-foot{display:flex;align-items:center;gap:12px;padding-top:14px;flex:none}
+.panel-foot .btn{min-height:58px;font-size:21px}
+.panel-foot .btn.primary{flex:1.5}.panel-foot .btn.ghost{flex:1}
+
+/* console */
+.cp-console{padding:18px 32px 22px}
+.console-head{display:flex;align-items:flex-end;gap:22px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line-strong);flex:none}
+.ch-title{display:flex;flex-direction:column;gap:2px;flex:none}
+.ch-title h2{margin:0;font-size:36px;font-weight:800;letter-spacing:.01em;line-height:1.05;display:flex;align-items:center;gap:12px;color:var(--ink)}
+.console-tabs{display:flex;align-items:center;gap:6px;margin-left:auto}
+.console-tabs button{height:48px;padding:0 22px;border-radius:9px;display:flex;align-items:center;gap:8px;font-size:19px;font-weight:700;color:var(--ink-2);background:linear-gradient(180deg,#FCFBF8,#ECEAE3);border:1px solid var(--line-strong);box-shadow:0 2px 0 rgba(28,28,26,.20);white-space:nowrap;transition:transform var(--dur-fast),box-shadow var(--dur-fast),background var(--dur-fast),color var(--dur-fast)}
+.console-tabs button .ic{font-size:18px}
+.console-tabs button:hover{background:#fff;color:var(--ink)}
+.console-tabs button.on{background:linear-gradient(180deg,#2D2D28,#1E1E1A);color:#F6F2E8;border-color:#11110E;box-shadow:0 3px 0 #0D0D0B}
+.console-tabs button.on .ic{color:var(--accent)}
+.console-body{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;padding:2px 6px 12px 0;counter-reset:group;scrollbar-width:thin;scrollbar-color:rgba(28,28,26,.3) transparent}
+.console-body::-webkit-scrollbar{width:8px}.console-body::-webkit-scrollbar-thumb{background:rgba(28,28,26,.3);border-radius:4px}
+.tab-page{display:none}
+.tab-page.tab-active{display:flex;flex-direction:column;flex:1;min-height:0;animation:tabIn var(--dur-mid) var(--ease-out)}
+@keyframes tabIn{from{opacity:0;transform:translateX(var(--tab-dir,24px))}to{opacity:1;transform:none}}
+.tab-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.tab-page.tab-active > .tab-cols{flex:1;min-height:0;align-items:stretch}
+.tab-cols > .group{display:flex;flex-direction:column;margin-bottom:0}
+.tab-cols > .group > .row{flex:1}
+.tab-page > .group{flex:none}
+.tab-page[data-tab-page="tools"] .tab-cols > .group > .row{flex:1;min-height:0}
+.tab-page[data-tab-page="display"] .row .slider-row{grid-template-columns:150px 1fr 96px}
+.tab-cols-wide{grid-template-columns:1.3fr 1fr}
+.group{counter-increment:group;padding:18px 24px 14px;margin-bottom:14px;border-radius:12px;background:linear-gradient(180deg,#FCFBF8,#F1EFE9);border:1px solid var(--line-strong);box-shadow:0 2px 0 rgba(28,28,26,.12),0 10px 22px rgba(40,34,20,.06)}
+.group-title{margin:0 0 8px;font-size:22px;font-weight:800;letter-spacing:.01em;color:var(--ink);display:flex;align-items:baseline;gap:10px}
+.group-title::before{content:counter(group, decimal-leading-zero) " /";font-family:var(--font-mono);font-size:14px;font-weight:700;color:var(--accent);letter-spacing:.05em}
+.group-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:4px}
+.group-head .group-title{margin-bottom:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:72px;padding:4px 0}
+.row + .row{border-top:1px solid var(--line-soft)}
+.row-label{font-size:21px;color:var(--ink);white-space:nowrap;display:flex;align-items:baseline;gap:10px;font-weight:700}
+.row-note{font-size:14px;color:var(--ink-2);font-family:var(--font-mono);white-space:nowrap;font-weight:400}
+.row .slider-row{flex:1;grid-template-columns:140px 1fr 86px;min-height:56px;gap:14px}
+.row .slider-label{font-size:18px;font-weight:600;color:var(--ink-2)}
+.row output{font-size:19px;min-width:0;color:var(--ink)}
+.segmented{display:flex;gap:4px;padding:4px;border-radius:8px;background:var(--slot);border:1px solid rgba(28,28,26,.2);box-shadow:inset 0 1px 3px rgba(28,28,26,.16)}
+.segmented button{position:relative;min-height:44px;padding:0 18px;border-radius:5px;font-size:18px;color:var(--ink-2);white-space:nowrap;font-weight:700;transition:background var(--dur-fast),color var(--dur-fast),box-shadow var(--dur-fast)}
+.segmented button:hover{color:var(--ink);background:rgba(255,255,255,.5)}
+.segmented button.on{background:linear-gradient(180deg,#32322C,#1E1E1A);color:#F6F2E8;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 0 #0D0D0B}
+.segmented button.on::after{content:"";position:absolute;left:22%;right:22%;bottom:4px;height:2px;border-radius:1px;background:var(--accent);opacity:.85;box-shadow:0 0 6px rgba(255,75,31,.5)}
+.segmented.small button{min-height:38px;padding:0 15px;font-size:15px}
+.btn-row{display:flex;align-items:center;gap:10px}
+.memory-group{display:flex;flex-direction:column}
+.memory-group .row{flex:none}
+.memory-group .mem-readout{flex:1;display:flex;flex-direction:column;justify-content:center;margin:2px 0 12px;padding:18px 20px;border-radius:10px;background:
+  radial-gradient(circle at 14px 14px,#5C594C 0 2px,#151410 2.6px 4.1px,transparent 4.6px) top left no-repeat,
+  radial-gradient(circle at calc(100% - 14px) 14px,#5C594C 0 2px,#151410 2.6px 4.1px,transparent 4.6px) top right no-repeat,
+  radial-gradient(circle at 14px calc(100% - 14px),#5C594C 0 2px,#151410 2.6px 4.1px,transparent 4.6px) bottom left no-repeat,
+  radial-gradient(circle at calc(100% - 14px) calc(100% - 14px),#5C594C 0 2px,#151410 2.6px 4.1px,transparent 4.6px) bottom right no-repeat,
+  radial-gradient(circle, rgba(255,255,255,.05) 1px, transparent 1.15px) 0 0/18px 18px,
+  radial-gradient(240px 180px at 88% 4%,rgba(255,75,31,.12),transparent 64%),
+  linear-gradient(180deg,#282822,#1D1D19);
+  background-repeat:no-repeat,no-repeat,no-repeat,no-repeat,repeat,no-repeat,repeat;
+  border:1px solid #0E0E0C;box-shadow:inset 0 0 0 3px #181815,0 4px 10px rgba(0,0,0,.16)}
+.mem-num{font-family:var(--font-mono);font-size:64px;font-weight:700;line-height:1;color:#F6F2E8;letter-spacing:-.02em}
+.mem-num small{font-size:22px;color:#9D988B;margin-left:6px;letter-spacing:.04em}
+.mem-cap{display:block;font-size:14px;color:#969184;margin-top:8px;font-family:var(--font-mono)}
+.mem-bar{height:8px;margin-top:14px;border-radius:2px;background:#161613;border:1px solid #3A3933;overflow:hidden}
+.mem-bar i{display:block;height:100%;background:linear-gradient(90deg,#FF7A4D,#FF4B1F)}
+.info-list{display:flex;flex-direction:column;flex:1;justify-content:center}
+.info-item{display:flex;flex-direction:column;gap:4px;padding:16px 0;border-top:1px solid var(--line-soft)}
+.info-item:first-child{border-top:none}
+.info-item b{font-size:19px;color:var(--ink);font-weight:800}
+.info-item span{font-size:16px;color:var(--ink-2);line-height:1.55}
+.info-item em{font-style:normal;font-family:var(--font-mono);font-size:18px;font-weight:700;color:var(--accent-deep)}
+.switch{display:block;width:74px;height:38px;border-radius:19px;background:var(--slot);border:1px solid rgba(28,28,26,.3);position:relative;flex:none;box-shadow:inset 0 1px 3px rgba(28,28,26,.18);transition:background var(--dur-fast),border-color var(--dur-fast)}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:30px;height:30px;border-radius:50%;background:
+  repeating-linear-gradient(90deg,#FCFBF8 0 2px,#E4DFD2 2px 4px);
+  border:1px solid rgba(28,28,26,.38);box-shadow:0 2px 0 rgba(28,28,26,.22),inset 0 1px 0 rgba(255,255,255,.8);transition:transform var(--dur-fast) var(--ease-out),background var(--dur-fast)}
+.switch.on{background:var(--accent);border-color:#C9380F}
+.switch.on::after{transform:translateX(36px);background:repeating-linear-gradient(90deg,#FFF9F2 0 2px,#F1E7D8 2px 4px)}
+.switch-hit{width:92px;height:68px;display:grid;place-items:center;flex:none}
+
+/* notifs */
+.cp-notifs{padding:18px 32px 22px}
+.notifs-head{margin-bottom:12px}
+.notifs-count{font-family:var(--font-mono);font-size:15px;font-weight:700;color:var(--accent-deep);border:1px solid rgba(255,75,31,.45);border-radius:5px;padding:4px 10px;background:rgba(255,75,31,.08)}
+.notif-actions{display:flex;align-items:center;gap:10px;margin-left:auto}
+.cp-notifs .console-head .btn:disabled{opacity:.35;pointer-events:none}
+.notifs-body{flex:1;min-height:0;overflow-y:auto;padding:2px 6px 12px 0;scrollbar-width:thin;scrollbar-color:rgba(28,28,26,.3) transparent}
+.notifs-body::-webkit-scrollbar{width:8px}.notifs-body::-webkit-scrollbar-thumb{background:rgba(28,28,26,.3);border-radius:4px}
+.notif-list{display:flex;flex-direction:column;gap:10px}
+.notif-card{display:flex;align-items:flex-start;gap:14px;padding:14px 16px;background:linear-gradient(180deg,#FCFBF8,#F2F0EA);border:1px solid var(--line-strong);border-radius:11px;box-shadow:0 2px 0 rgba(28,28,26,.12),0 8px 18px rgba(40,34,20,.06);cursor:pointer;transition:transform var(--dur-fast),box-shadow var(--dur-fast),background var(--dur-fast),border-color var(--dur-fast)}
+.notif-card:hover{background:#fff;transform:translateY(-1px);box-shadow:0 3px 0 rgba(28,28,26,.14),0 10px 20px rgba(40,34,20,.08)}
+.notif-card:active{transform:translateY(1px);box-shadow:0 1px 0 rgba(28,28,26,.14)}
+.notif-ic{width:52px;height:52px;border-radius:10px;border:1px solid var(--line-strong);background:var(--tint);display:grid;place-items:center;color:#1C1C19;font-size:25px;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 2px rgba(255,255,255,.16),0 2px 0 rgba(28,28,26,.12)}
+.notif-main{flex:1;min-width:0}
+.notif-top{display:flex;align-items:baseline;gap:10px}
+.notif-app{font-size:14px;font-weight:700;color:var(--ink-2);font-family:var(--font-mono);letter-spacing:.03em}
+.notif-time{font-family:var(--font-mono);font-size:13px;color:var(--ink-3)}
+.notif-title{font-size:21px;font-weight:800;color:var(--ink);margin-top:3px;line-height:1.25}
+.notif-body{font-size:17.5px;color:var(--ink-2);margin-top:2px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.notif-dismiss{width:42px;height:42px;border-radius:9px;border:1px solid var(--line-strong);background:linear-gradient(180deg,#FCFBF8,#EAE7DF);display:grid;place-items:center;flex:none;color:var(--ink);font-size:17px;box-shadow:0 2px 0 rgba(28,28,26,.18);transition:transform var(--dur-fast),background var(--dur-fast),color var(--dur-fast)}
+.notif-dismiss:hover{border-color:var(--accent);color:var(--accent-deep)}
+.notif-dismiss:active{transform:translateY(1px);box-shadow:none}
+.notifs-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;height:100%;color:var(--ink-2)}
+.empty-ic{width:108px;height:108px;border-radius:50%;display:grid;place-items:center;font-size:46px;color:var(--ink);background:linear-gradient(180deg,#FCFBF8,#ECE9E1);border:1px solid var(--line-strong);box-shadow:0 4px 0 rgba(28,28,26,.16);margin-bottom:8px}
+.empty-ic .ic{width:46px;height:46px}
+.notifs-empty h3{margin:0;font-size:31px;color:var(--ink);font-weight:800}
+.notifs-empty p{margin:0;font-size:18px;max-width:620px;color:var(--ink-2);line-height:1.6}
+.notifs-empty .btn{margin-top:14px}
+
+/* recents */
+.recents-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:10px;padding-bottom:12px;border-bottom:1px solid var(--line-strong);flex:none}
+.panel-title{margin:0;font-size:36px;font-weight:800;letter-spacing:.01em;line-height:1.05;color:var(--ink)}
+.panel-sub{margin:6px 0 0;font-size:18px;color:var(--ink-2)}
+.recents-actions{display:flex;align-items:center;gap:10px}
+.recents-stage{position:relative;flex:1;min-height:0;touch-action:none;cursor:grab;user-select:none;overflow:hidden}
+.recents-stage.dragging{cursor:grabbing}
+.recents-deck{position:absolute;inset:0;--drag:0px}
+.task-card{position:absolute;left:50%;top:50%;width:470px;height:548px;padding:14px;display:flex;flex-direction:column;border-radius:14px;background:linear-gradient(180deg,#FCFBF8,#F0EDE6);border:1px solid var(--line-strong);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),8px 8px 0 rgba(28,28,26,.18),0 16px 30px rgba(40,34,20,.12);transform:translate(-50%,-50%) translate(calc(var(--cx,0px) + var(--drag,0px)),var(--cy,0px)) scale(var(--s,1));transform-origin:center center;opacity:var(--o,1);z-index:var(--z,1);transition:transform var(--dur-mid) var(--ease-out),opacity var(--dur-mid) var(--ease-out),box-shadow var(--dur-mid) var(--ease-out),border-color var(--dur-mid);will-change:transform,opacity;overflow:hidden}
+.recents-deck.dragging .task-card{transition:none}
+.task-card.is-active{border-color:var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),8px 8px 0 rgba(28,28,26,.22),0 0 0 2px rgba(255,75,31,.35),0 22px 40px rgba(40,34,20,.18)}
+.task-card:not(.is-active){cursor:pointer}
+.pick-flag{display:none;position:absolute;left:50%;top:0;transform:translateX(-50%);align-items:center;gap:7px;padding:5px 14px;border-radius:0 0 6px 6px;background:var(--accent);color:#FFF9F2;font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.1em;white-space:nowrap;z-index:3}
+.pick-flag::before{content:"";width:6px;height:6px;border-radius:50%;background:#FFF9F2}
+.task-card.is-active .pick-flag{display:inline-flex}
+.task-info{display:flex;align-items:center;gap:12px;padding:12px 4px 0;flex:none}
+.task-info .app-ic{width:48px;height:48px;border-radius:10px;font-size:24px;display:grid;place-items:center;color:#1C1C19;background:var(--tint);border:1px solid var(--line-strong);flex:none}
+.shot + .task-info .app-ic{font-size:24px}
+.task-info-text{display:flex;flex-direction:column;min-width:0;flex:1}
+.task-name{margin:0;font-size:27px;font-weight:800;letter-spacing:.01em;color:var(--ink);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task-meta{margin:4px 0 0;font-size:14px;color:var(--ink-2);font-family:var(--font-mono);white-space:nowrap}
+.screen-badge{display:inline-flex;align-items:center;padding:4px 11px;border-radius:5px;font-size:15px;font-weight:700;font-family:var(--font-mono);background:#FCFBF8;border:1px solid var(--accent);color:var(--accent-deep)}
+.task-actions{display:flex;align-items:center;gap:8px;margin-top:auto;padding:8px 4px 2px;flex:none}
+.task-actions .btn{min-height:48px;border-radius:8px;font-size:18px;padding:0 14px}
+.task-actions .btn.primary{flex:1.15;font-size:19px}
+.task-actions .btn.ghost{font-size:16px;gap:6px}
+.task-actions .btn.ghost .ic{font-size:16px}
+.task-actions .btn.icon-only{width:48px;padding:0}
+.task-card:not(.is-active) .task-actions{visibility:hidden;pointer-events:none}
+.recents-foot{display:flex;align-items:center;gap:10px;padding-top:10px;flex:none}
+.deck-nav{width:48px;height:48px;border-radius:10px;display:grid;place-items:center;flex:none;background:linear-gradient(180deg,#FCFBF8,#EAE7DF);border:1px solid var(--line-strong);box-shadow:0 2px 0 rgba(28,28,26,.22);color:var(--ink);font-size:22px;transition:transform var(--dur-fast),box-shadow var(--dur-fast),opacity var(--dur-fast)}
+.deck-nav .ic{width:20px;height:20px}
+.deck-nav:hover:not(:disabled){background:#fff}
+.deck-nav:active:not(:disabled){transform:translateY(2px);box-shadow:none}
+.deck-nav:disabled{opacity:.3;cursor:default}
+.deck-nav.next .ic{transform:rotate(180deg)}
+.deck-dots{display:flex;align-items:center;gap:2px}
+.deck-dot{width:34px;height:48px;display:grid;place-items:center;border-radius:6px}
+.deck-dot::after{content:"";display:block;width:9px;height:9px;border-radius:2px;background:rgba(28,28,26,.22)}
+.deck-dot.on::after{background:var(--accent);width:24px;border-radius:2px}
+.deck-hint{flex:1;text-align:right;font-family:var(--font-mono);font-size:13.5px;letter-spacing:.03em;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recents-dock{flex:none;display:flex;align-items:center;gap:14px;margin-top:12px;padding:10px 14px 10px 20px;border:1px solid var(--line-strong);border-radius:16px;background:linear-gradient(180deg,#FBF9F4,#EAE7DF);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 3px 0 rgba(28,28,26,.14),0 8px 18px rgba(40,34,20,.06);position:relative}
+.recents-dock::before{content:"";position:absolute;left:16px;top:-1px;width:38px;height:2px;background:var(--accent);border-radius:1px}
+.dock-label{font-family:var(--font-mono);font-size:12px;letter-spacing:.13em;color:var(--ink-2);flex:none;font-weight:700;white-space:nowrap}
+.dock-apps{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.dock-app{position:relative;width:62px;height:62px;border-radius:16px;border:1px solid var(--line-strong);background:var(--tint);color:#1C1C19;display:grid;place-items:center;font-size:30px;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 2px rgba(255,255,255,.18),0 4px 0 rgba(28,28,26,.22),0 8px 14px rgba(40,34,20,.08);transition:transform var(--dur-fast),box-shadow var(--dur-fast)}
+.dock-app .ic{width:32px;height:32px}
+.dock-app:hover{transform:translateY(-3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 2px rgba(255,255,255,.18),0 5px 0 rgba(28,28,26,.2),0 12px 18px rgba(40,34,20,.12)}
+.dock-app:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 1px 0 rgba(28,28,26,.22)}
+.dock-app .dock-running{position:absolute;right:-3px;bottom:-3px;width:11px;height:11px;border-radius:50%;background:var(--green);border:2px solid #F2EFE8;box-shadow:0 1px 0 rgba(28,28,26,.2)}
+.dock-drawer{display:flex;align-items:center;gap:9px;height:56px;padding:0 22px;border-radius:12px;border:1px solid #11110E;background:linear-gradient(180deg,#34342E,#1E1E1A);color:#F6F2E8;font-size:20px;font-weight:800;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 3px 0 #0D0D0B}
+.dock-drawer .ic{width:22px;height:22px;color:var(--accent)}
+.dock-drawer:hover{background:#393933}
+.recents-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:var(--ink-2)}
+.recents-empty h3{margin:0;font-size:32px;color:var(--ink);font-weight:800}
+.recents-empty p{margin:0 0 12px;font-size:19px;max-width:620px}
+
+/* drawer */
+.drawer-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:10px;padding-bottom:12px;border-bottom:1px solid var(--line-strong);flex:none}
+.drawer-tools{display:flex;align-items:center;gap:10px;flex:none}
+.drawer-search{display:flex;align-items:center;gap:8px;width:230px;height:40px;padding:0 8px 0 12px;border-radius:9px;border:1px solid var(--line-strong);background:linear-gradient(180deg,#F7F5F0,#ECEAE3);box-shadow:inset 0 1px 3px rgba(28,28,26,.14),0 1px 0 rgba(255,255,255,.7);color:var(--ink-2);transition:border-color var(--dur-fast),box-shadow var(--dur-fast)}
+.drawer-search:focus-within{border-color:var(--accent);box-shadow:inset 0 1px 3px rgba(28,28,26,.1),0 0 0 2px rgba(255,75,31,.16)}
+.drawer-search .ic{width:17px;height:17px;flex:none;color:var(--ink-2)}
+.drawer-search input{flex:1;min-width:0;height:100%;border:none;outline:none;background:transparent;font-family:var(--font-body);font-size:16px;font-weight:600;color:var(--ink)}
+.drawer-search input::placeholder{color:var(--ink-3);font-weight:500}
+.drawer-search input::-webkit-search-cancel-button{display:none}
+.drawer-search-clear{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;flex:none;color:var(--ink-2);border:1px solid transparent}
+.drawer-search-clear .ic{width:12px;height:12px}
+.drawer-search-clear:hover{border-color:var(--line-strong);color:var(--ink);background:#FCFBF8}
+.drawer-filters{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex:none}
+.filter-chip{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line-strong);background:linear-gradient(180deg,#FCFBF8,#EAE7DF);color:var(--ink-2);font-size:15px;font-weight:700;box-shadow:0 2px 0 rgba(28,28,26,.14);transition:background var(--dur-fast),color var(--dur-fast),border-color var(--dur-fast),box-shadow var(--dur-fast)}
+.filter-chip em{font-style:normal;font-family:var(--font-mono);font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;background:var(--slot);color:var(--ink-2)}
+.filter-chip:hover{color:var(--ink);background:#fff}
+.filter-chip.on{background:linear-gradient(180deg,#33332D,#1E1E1A);color:#F6F2E8;border-color:#11110E;box-shadow:0 2px 0 #0D0D0B}
+.filter-chip.on em{background:rgba(255,255,255,.12);color:var(--accent-2)}
+.drawer-count{margin-left:auto;font-family:var(--font-mono);font-size:12px;letter-spacing:.04em;color:var(--ink-2)}
+.drawer-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:152px;align-content:start;gap:12px;overflow-y:auto;padding:2px 4px 6px 2px;scrollbar-width:thin;scrollbar-color:rgba(28,28,26,.28) transparent}
+.drawer-grid::-webkit-scrollbar{width:8px}
+.drawer-grid::-webkit-scrollbar-thumb{background:rgba(28,28,26,.28);border-radius:4px}
+.drawer-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:var(--ink-2)}
+.drawer-empty h3{margin:0;font-size:30px;color:var(--ink);font-weight:800}
+.drawer-empty p{margin:0 0 12px;font-size:17px;max-width:520px;color:var(--ink-2);line-height:1.6}
+.drawer-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line-soft)}
+.drawer-hint{display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:12px;letter-spacing:.02em;color:var(--ink-2);line-height:1.4}
+.drawer-hint .ic{width:15px;height:15px;color:var(--accent-deep);flex:none}
+.drawer-foot .btn{flex:none}
+.app-cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;border-radius:12px;background:
+  linear-gradient(180deg,rgba(255,255,255,.9) 0,rgba(255,255,255,0) 2px),
+  linear-gradient(180deg,#FCFBF8,#EFECE5);
+  border:1px solid var(--line-strong);padding:12px 8px 11px;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 2px 0 rgba(28,28,26,.14),0 8px 16px rgba(40,34,20,.05);transition:transform var(--dur-fast),background var(--dur-fast),border-color var(--dur-fast),box-shadow var(--dur-fast);user-select:none}
+.app-cell:hover{background:#fff;transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 3px 0 rgba(28,28,26,.15),0 10px 18px rgba(40,34,20,.08)}
+.app-cell.pressing{transform:translateY(1px) scale(.985);box-shadow:inset 0 1px 4px rgba(28,28,26,.14),0 0 0 rgba(28,28,26,.14)}
+.app-cell.pressing .app-tile{box-shadow:inset 0 2px 5px rgba(28,28,26,.22),0 0 0 rgba(28,28,26,.15);filter:brightness(.97)}
+.app-launch{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;touch-action:none}
+.app-tile{width:82px;height:82px;border-radius:16px;display:grid;place-items:center;font-size:38px;color:#1C1C19;background:var(--tint);border:1px solid var(--line-strong);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 2px rgba(255,255,255,.14),0 3px 0 rgba(28,28,26,.15);transition:transform var(--dur-fast),box-shadow var(--dur-fast)}
+.app-tile .ic{width:40px;height:40px}
+.app-name{font-size:19px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.app-screen{min-height:34px;padding:0 14px;border-radius:6px;font-size:14px;font-weight:700;font-family:var(--font-mono);color:var(--ink-2);background:#FCFBF8;border:1px solid var(--line-strong);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 1px 0 rgba(28,28,26,.16);transition:background var(--dur-fast),color var(--dur-fast),border-color var(--dur-fast)}
+.app-screen:hover{border-color:var(--ink);color:var(--ink)}
+.app-screen.to-bottom{color:var(--accent-ink);border-color:#C9380F;background:linear-gradient(180deg,#FF6138,#EB4418);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 1px 0 #A92D09}
+
+/* screen picker modal (long-press) */
+.pick-layer{position:absolute;inset:0;z-index:80;display:grid;place-items:center}
+.pick-scrim{position:absolute;inset:0;background:rgba(28,26,20,.55)}
+.pick-card{position:relative;width:560px;border-radius:16px;padding:22px 26px 20px;background:
+  radial-gradient(circle at 15px 15px,#D8D3C6 0 2px,#B8B2A4 2.4px 3.4px,transparent 3.9px) top left no-repeat,
+  radial-gradient(circle at calc(100% - 15px) 15px,#D8D3C6 0 2px,#B8B2A4 2.4px 3.4px,transparent 3.9px) top right no-repeat,
+  radial-gradient(circle at 15px calc(100% - 15px),#D8D3C6 0 2px,#B8B2A4 2.4px 3.4px,transparent 3.9px) bottom left no-repeat,
+  radial-gradient(circle at calc(100% - 15px) calc(100% - 15px),#D8D3C6 0 2px,#B8B2A4 2.4px 3.4px,transparent 3.9px) bottom right no-repeat,
+  linear-gradient(180deg,#FBFAF6,#EFECE5);
+  background-repeat:no-repeat;
+  border:1px solid var(--line-strong);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 4px 0 rgba(28,28,26,.2),0 24px 50px rgba(40,34,20,.3)}
+.pick-card header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line-strong)}
+.pick-app{display:flex;align-items:center;gap:12px;min-width:0}
+.pick-app-ic{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;flex:none;color:#1C1C19;background:var(--tint,#F2C94C);border:1px solid var(--line-strong);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 2px rgba(255,255,255,.16),0 2px 0 rgba(28,28,26,.16)}
+.pick-app-ic .ic{width:26px;height:26px}
+.pick-app h2{margin:0;font-size:24px;font-weight:800;color:var(--ink);line-height:1.15}
+.pick-sub{margin:0 0 12px;font-size:16px;line-height:1.55;color:var(--ink-2)}
+.pick-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pick-option{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:11px;border:1px solid var(--line-strong);background:linear-gradient(180deg,#FCFBF8,#EAE7DF);box-shadow:0 2px 0 rgba(28,28,26,.16);text-align:left;transition:transform var(--dur-fast),border-color var(--dur-fast),background var(--dur-fast),box-shadow var(--dur-fast)}
+.pick-option:hover{border-color:var(--accent);background:#fff;transform:translateY(-1px)}
+.pick-option:active{transform:translateY(1px);box-shadow:none}
+.pick-option.on{border-color:var(--accent);background:linear-gradient(180deg,#FFF7F2,#FFEDE3);box-shadow:0 2px 0 #C9380F}
+.pick-option-ic{width:42px;height:42px;border-radius:9px;display:grid;place-items:center;flex:none;color:#F6F2E8;background:linear-gradient(180deg,#33332D,#1E1E1A);border:1px solid #11110E;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.pick-option-ic .ic{width:21px;height:21px}
+.pick-option-text{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.pick-option-text b{font-size:20px;font-weight:800;color:var(--ink)}
+.pick-option-text small{font-family:var(--font-mono);font-size:12px;color:var(--ink-2)}
+.pick-check{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;color:#FFF9F2;background:var(--accent);border:1px solid #A92D09;opacity:0;transform:scale(.7);transition:opacity var(--dur-fast),transform var(--dur-fast)}
+.pick-check .ic{width:14px;height:14px}
+.pick-option.on .pick-check{opacity:1;transform:scale(1)}
+.pick-current{margin:12px 0 0;font-family:var(--font-mono);font-size:13px;color:var(--ink-2);text-align:center}
+
+/* sheet */
+.sheet-layer{position:absolute;inset:0;z-index:70;display:grid;place-items:center}
+.sheet-scrim{position:absolute;inset:0;background:rgba(28,26,20,.5)}
+.sheet{position:relative;width:760px;border-radius:16px;padding:24px 34px 24px;background:
+  radial-gradient(circle at 15px 15px,#D8D3C6 0 2px,#B8B2A4 2.4px 3.4px,transparent 3.9px) top left no-repeat,
+  radial-gradient(circle at calc(100% - 15px) 15px,#D8D3C6 0 2px,#B8B2A4 2.4px 3.4px,transparent 3.9px) top right no-repeat,
+  radial-gradient(circle at 15px calc(100% - 15px),#D8D3C6 0 2px,#B8B2A4 2.4px 3.4px,transparent 3.9px) bottom left no-repeat,
+  radial-gradient(circle at calc(100% - 15px) calc(100% - 15px),#D8D3C6 0 2px,#B8B2A4 2.4px 3.4px,transparent 3.9px) bottom right no-repeat,
+  linear-gradient(180deg,#FBFAF6,#EFECE5);
+  background-repeat:no-repeat;
+  border:1px solid var(--line-strong);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 4px 0 rgba(28,28,26,.2),0 24px 50px rgba(40,34,20,.25)}
+.sheet header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-bottom:12px;border-bottom:1px solid var(--line-strong)}
+.sheet h2{margin:0;font-size:31px;font-weight:800;color:var(--ink)}
+.sheet header .ic-btn{color:#F6F2E8;background:#2D2D28;border-color:#11110E;box-shadow:0 2px 0 #0D0D0B}
+.sheet .row{min-height:80px;padding:4px 0}
+.sheet .row-label{font-size:20px}
+.sheet .segmented button{min-height:44px;font-size:17px}
+.sheet .switch-hit{height:80px}
+.sheet-foot{display:flex;gap:12px;margin-top:14px}
+.sheet-foot .btn{flex:1;min-height:54px;font-size:20px}
+.record-pill{position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;min-height:56px;padding:0 12px 0 20px;border-radius:10px;background:linear-gradient(180deg,#2D2D28,#1E1E1A);border:1px solid #11110E;box-shadow:0 3px 0 #0D0D0B,0 12px 26px rgba(0,0,0,.3);color:#F6F2E8}
+.rec-dot{display:block;width:11px;height:11px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px rgba(255,75,31,.8)}
+.rec-text{display:flex;align-items:baseline;gap:12px;white-space:nowrap}
+.rec-text strong{font-family:var(--font-mono);font-size:20px;letter-spacing:.03em}
+.rec-text span{font-size:15px;color:#B9B4A7}
+.record-pill .btn.small{color:#F6F2E8;background:#3A3932;border-color:#55534A;box-shadow:0 2px 0 #0F0F0D}
+
+/* toast */
+.toast{position:absolute;left:50%;bottom:52px;transform:translate(-50%,16px);z-index:100;padding:11px 22px;border-radius:9px;background:linear-gradient(180deg,#2D2D28,#1D1D19);color:#F6F2E8;border:1px solid #11110E;border-left:4px solid var(--accent);font-size:19px;font-weight:700;white-space:nowrap;max-width:1050px;overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;box-shadow:0 4px 0 rgba(0,0,0,.3),0 12px 26px rgba(40,34,20,.22);transition:opacity var(--dur-mid) var(--ease-out),transform var(--dur-mid) var(--ease-out)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* sample bar */
+.sample-bar{margin:24px auto 0;max-width:1280px;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
+.sample-buttons{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.sample-buttons button{min-height:36px;padding:0 16px;border-radius:8px;border:1px solid var(--line-strong);background:linear-gradient(180deg,#FCFBF8,#EAE7DF);font-size:12px;font-weight:700;color:var(--ink);font-family:var(--font-mono);box-shadow:0 2px 0 rgba(28,28,26,.16);transition:transform var(--dur-fast)}
+.sample-buttons button:hover{background:#fff;transform:translateY(-1px)}
+.sample-hint{margin:0;font-size:12.5px;line-height:1.7;color:var(--ink-2);max-width:960px}
+.sample-label{font-size:11px;letter-spacing:.2em;color:var(--ink-2);font-family:var(--font-mono);text-transform:uppercase}
+@media (max-width:720px){.page-head{padding:18px 18px 12px}.page-head h1{font-size:21px}.page-head h1 span{display:block;margin-left:0;font-size:12px}main{padding:0 14px 30px}}
+@media (prefers-reduced-motion:reduce){.panel,.scrim,.toast,.task-card,.tile,.btn,.ic-btn{transition-duration:1ms !important}.tile.pulse{animation:none}}
+
+.shot{position:relative;width:100%;height:318px;flex:none;border:1px solid #0A0E13;border-radius:4px;overflow:hidden;background:#F7F3E8;color:#1D1B17;box-shadow:0 0 0 1px var(--line),inset 0 0 0 1px rgba(255,255,255,.2)}
+.shot *{box-sizing:border-box}
+.shot .s-line{height:9px;border-radius:2px;background:rgba(29,27,23,.16);margin-bottom:8px}
+.shot .w92{width:92%}.shot .w84{width:84%}.shot .w76{width:76%}.shot .w64{width:64%}
+/* mock screenshots keep light paper palette */
+.shot-browser{display:flex;flex-direction:column;background:#F7F3E8}
+.shot-browser .s-chrome{height:42px;display:flex;align-items:center;gap:7px;padding:0 12px;border-bottom:2px solid #1D1B17;background:#FBF6EA;flex:none}
+.shot-browser .s-chrome i{display:block;width:11px;height:11px;border-radius:50%;border:1.5px solid #1D1B17;flex:none}
+.shot-browser .s-chrome i:first-child{background:#D1442B;border-color:#D1442B}
+.shot-browser .s-url{margin-left:6px;flex:1;height:24px;border:1.5px solid #1D1B17;border-radius:99px;display:flex;align-items:center;padding:0 10px;font-family:var(--font-mono);font-size:13px;color:#4E4738;background:#fff;white-space:nowrap;overflow:hidden}
+.shot-browser .s-page{padding:14px 16px}
+.shot-browser .s-hero{height:106px;border:2px solid #1D1B17;border-radius:4px;background:linear-gradient(135deg,#BFD3FF,#FBF6EA 130%);display:flex;flex-direction:column;justify-content:flex-end;padding:10px 12px;margin-bottom:12px}
+.shot-browser .s-hero b{font-size:25px;color:#1D1B17;line-height:1.15}
+.shot-browser .s-hero span{font-size:14px;color:#4E4738;margin-top:3px}
+.shot-browser .s-h{font-size:20px;font-weight:700;color:#1D1B17;margin-bottom:8px}
+.shot-chat{display:flex;flex-direction:column;background:#F2EDE0}
+.shot-chat .s-chat-top{height:48px;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:2px solid #1D1B17;background:#FBF6EA;flex:none}
+.shot-chat .s-ava{width:26px;height:26px;border-radius:50%;background:#3CCB7F;border:2px solid #1D1B17;display:block;flex:none}
+.shot-chat .s-chat-top b{font-size:18px;font-weight:700;color:#1D1B17}
+.shot-chat .s-msgs{flex:1;padding:14px;display:flex;flex-direction:column;gap:8px}
+.shot-chat .msg{max-width:72%;padding:8px 12px;border:2px solid #1D1B17;border-radius:8px;font-size:17px;color:#1D1B17;line-height:1.25;width:fit-content}
+.shot-chat .msg.left{background:#FBF6EA;border-bottom-left-radius:2px}
+.shot-chat .msg.right{align-self:flex-end;background:#B9EFCB;border-bottom-right-radius:2px}
+.shot-chat .s-input{margin:0 14px 12px;height:38px;border:2px solid #1D1B17;border-radius:99px;background:#FBF6EA;display:flex;align-items:center;padding:0 6px 0 14px;gap:8px;flex:none}
+.shot-chat .s-input span{flex:1;height:8px;border-radius:2px;background:rgba(29,27,23,.16)}
+.shot-chat .s-input i{display:block;width:26px;height:26px;border-radius:50%;background:#D1442B;border:2px solid #1D1B17}
+.shot-music{background:linear-gradient(160deg,#FFD9C6,#FBF6EA 72%);display:flex;flex-direction:column;align-items:center;padding:16px}
+.shot-music .s-art{width:124px;height:124px;border-radius:8px;border:2px solid #1D1B17;background:linear-gradient(145deg,#FF9C6E,#FF8A5C);display:grid;place-items:center;color:#FBF6EA;font-size:54px;box-shadow:4px 4px 0 rgba(29,27,23,.86);margin-top:2px}
+.shot-music .s-song{font-size:26px;font-weight:700;color:#1D1B17;margin-top:12px;line-height:1.1}
+.shot-music .s-artist{font-family:var(--font-mono);font-size:14px;color:#4E4738;margin-top:4px}
+.shot-music .s-prog{width:78%;height:10px;border:2px solid #1D1B17;border-radius:99px;background:#FBF6EA;margin-top:12px;overflow:hidden}
+.shot-music .s-prog i{display:block;height:100%;width:42%;background:#D1442B}
+.shot-music .s-ctrl{display:flex;align-items:center;gap:20px;margin-top:10px}
+.shot-music .s-ctrl span{display:grid;place-items:center;width:44px;height:36px;color:#1D1B17;font-size:22px}
+.shot-music .s-ctrl span.big{width:56px;height:44px;border-radius:8px;border:2px solid #1D1B17;background:#FBF6EA;box-shadow:2px 2px 0 rgba(29,27,23,.86);font-size:24px}
+.shot-photos{display:flex;flex-direction:column;background:#FBF6EA}
+.shot-photos .s-photo-head{display:flex;align-items:baseline;gap:10px;padding:14px 16px 8px;flex:none}
+.shot-photos .s-photo-head b{font-size:24px;color:#1D1B17}
+.shot-photos .s-photo-head span{font-family:var(--font-mono);font-size:14px;color:#4E4738}
+.shot-photos .s-grid{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:8px;padding:0 16px 16px}
+.shot-photos .s-grid i{display:block;border:2px solid #1D1B17;border-radius:4px;background:linear-gradient(145deg,var(--c1),var(--c2))}
+.shot-settings{display:flex;flex-direction:column;background:#F4EEE0}
+.shot-settings .s-set-head{padding:14px 16px 8px;font-size:24px;font-weight:700;color:#1D1B17;flex:none}
+.shot-settings .s-list{padding:0 16px 12px;display:flex;flex-direction:column;gap:8px}
+.shot-settings .s-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border:2px solid #1D1B17;border-radius:6px;background:#FBF6EA}
+.shot-settings .s-ico{width:28px;height:28px;border-radius:6px;border:2px solid #1D1B17;display:grid;place-items:center;font-size:16px;color:#1D1B17;background:#E8DFCB;flex:none}
+.shot-settings .s-txt{display:flex;flex-direction:column;flex:1;min-width:0}
+.shot-settings .s-txt b{font-size:16px;color:#1D1B17;line-height:1.2}
+.shot-settings .s-txt em{font-style:normal;font-size:13px;color:#4E4738;font-family:var(--font-mono)}
+.shot-settings .s-tog{display:block;width:42px;height:24px;border-radius:5px;border:2px solid #1D1B17;background:#FBF6EA;position:relative;flex:none}
+.shot-settings .s-tog::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:3px;background:#1D1B17}
+.shot-settings .s-tog.on{background:#D1442B}
+.shot-settings .s-tog.on::after{left:auto;right:2px;background:#FBF6EA}
+
+
+
+/* ================= v3: 大字号 · 大触控 · 低密度（与设置页同一标准） ================= */
+/* stage chrome */
+.console-topbar{height:88px;padding:0 26px;gap:14px}
+.tb-brand{gap:12px}
+.tb-mark{width:46px;height:46px;border-radius:11px}
+.tb-mark svg{width:25px;height:25px}
+.tb-name b{font-size:21px;letter-spacing:.1em}
+.tb-name small{font-size:10px;letter-spacing:.16em;margin-top:4px}
+.page-nav{padding:5px;gap:5px;border-radius:12px}
+.page-nav button{height:54px;padding:0 20px;border-radius:9px;font-size:21px;gap:8px}
+.page-nav button .pn-idx{font-size:11px}
+.tb-right{gap:12px}
+.tb-clock{gap:8px}
+.tb-clock span{font-size:28px}
+.tb-clock small{font-size:15px}
+.tb-status{gap:7px}
+.tb-chip{width:38px;height:38px;border-radius:9px;font-size:19px}
+.tb-chip .led{right:4px;bottom:4px;width:6px;height:6px}
+.tb-battery{font-size:19px;gap:8px}
+.bat-bar{width:40px;height:19px;border-width:2px;padding:2px;border-radius:5px}
+.bat-bar::after{right:-5px;top:4px;width:3px;height:7px}
+.tb-right .ic-btn{width:52px;height:52px;border-radius:12px;font-size:24px}
+
+.gesture-bar{height:50px;gap:14px;padding:0 34px}
+.bar-handle{width:104px;height:6px;border-radius:3px}
+.bar-label{font-size:16px;letter-spacing:.1em}
+
+/* shared controls */
+.ic-btn{width:54px;height:54px;border-radius:12px;font-size:24px}
+.btn{min-height:64px;padding:0 26px;border-radius:11px;font-size:23px;gap:10px}
+.btn .ic{font-size:23px}
+.btn.small{min-height:56px;padding:0 22px;font-size:20px;border-radius:10px}
+.btn.small .ic{font-size:20px}
+.btn.icon-only{width:56px}
+.mini-label{font-size:12px;letter-spacing:.14em}
+
+/* main page */
+.cp-main{padding:16px 26px 18px}
+.dash-grid{grid-template-columns:420px 1fr;gap:16px}
+.dash-left,.dash-right{gap:12px}
+.hud-card{padding:20px 22px;gap:12px;border-radius:15px}
+.hud-head .mini-label{font-size:11.5px;letter-spacing:.15em}
+.hud-live{font-size:13px;gap:7px}
+.hud-live i{width:7px;height:7px}
+.hud-mode{padding:4px 0 8px}
+.hud-mode-label{font-size:18px;gap:9px}
+.hud-mode-label .ic{font-size:20px}
+.hud-mode-val{font-size:64px;line-height:1.06}
+.hud-mode-bars{width:170px;gap:6px;margin-top:9px}
+.hud-mode-bars i{height:10px}
+.hud-metrics{gap:9px}
+.hud-metric{padding:9px 12px;gap:3px;border-radius:7px}
+.hm-label{font-size:15px;gap:7px}
+.hm-label .ic{font-size:16px}
+.hud-metric b{font-size:24px}
+.hud-mem{padding:11px 13px;border-radius:7px}
+.hud-mem-head{margin-bottom:9px}
+.hud-mem-head .hm-label{font-size:15px}
+.hud-mem-head b{font-size:27px}
+.hud-mem-bar{gap:4px}
+.hud-mem-bar i{height:10px}
+
+.fader-card{padding:11px 20px 12px;gap:2px;border-radius:13px}
+.fader-card .slider-row{min-height:0}
+.fader-card .slider-label{font-size:19px}
+.fader-card output{font-size:24px}
+.fader-card input[type=range]{height:44px}
+
+.section-head{gap:11px;margin-bottom:6px}
+.section-head .sec-idx{font-size:15px}
+.section-head h3{font-size:25px}
+.section-head .mini-label{font-size:10.5px}
+.tiles-page{gap:10px 12px}
+.tile{padding:11px 13px;gap:11px;border-radius:12px}
+.tile::before{display:none}
+.tile::after{right:11px;top:10px;width:9px;height:9px}
+.tile-ic{width:50px;height:50px;border-radius:11px}
+.tile-ic .ic{width:26px;height:26px}
+.tile-text{gap:3px}
+.tile-name{font-size:22px;line-height:1.18}
+.tile-sub{font-size:16px;line-height:1.25}
+
+.media-card{min-height:124px;padding:14px 18px;gap:16px;border-radius:14px}
+.media-art{width:84px;height:84px;border-radius:12px}
+.media-art .ic{width:36px;height:36px}
+.media-top{gap:12px}
+.media-info{gap:10px}
+.media-title{font-size:26px}
+.media-artist{font-size:16px}
+.media-time{font-size:16px}
+.media-progress{height:14px;margin-top:12px;border-radius:4px}
+.media-ctrl{gap:10px}
+.media-btn{width:56px;height:56px}
+.media-btn .ic{width:22px;height:22px}
+.media-btn.play{width:70px}
+
+.panel-foot{gap:12px;padding-top:12px}
+.panel-foot .btn{min-height:66px;font-size:24px;border-radius:11px}
+.panel-foot .btn .ic{font-size:24px}
+
+/* console page */
+.cp-console{padding:16px 26px 20px}
+.console-head{gap:20px;margin-bottom:14px;padding-bottom:12px}
+.ch-title .mini-label{font-size:12px}
+.console-head h2{font-size:40px;line-height:1.05}
+.console-tabs{gap:8px}
+.console-tabs button{height:60px;padding:0 22px;border-radius:11px;font-size:22px;gap:9px}
+.console-tabs button .ic{font-size:22px}
+.console-body{padding:2px 8px 14px 0}
+.group{padding:18px 24px 12px;margin-bottom:14px;border-radius:14px}
+.group-title{font-size:27px;gap:12px;margin-bottom:6px}
+.group-title::before{font-size:15px}
+.row{min-height:100px;padding:8px 0;gap:20px}
+.row-label{font-size:24px;gap:10px}
+.row-note{font-size:17px}
+.row .slider-row{grid-template-columns:164px 1fr 92px;min-height:64px;gap:16px}
+.row .slider-label{font-size:21px}
+.row output{font-size:22px}
+.tab-page[data-tab-page="display"] .row .slider-row{grid-template-columns:150px 1fr 92px}
+.segmented{padding:5px;gap:5px;border-radius:10px}
+.segmented button{min-height:58px;padding:0 22px;border-radius:7px;font-size:21px}
+.segmented button.on::after{bottom:6px;height:3px}
+.segmented.small{padding:4px;gap:4px;border-radius:10px}
+.segmented.small button{min-height:46px;padding:0 16px;font-size:17px;border-radius:6px}
+.info-item{padding:14px 0;gap:4px}
+.info-item b{font-size:21px}
+.info-item span{font-size:17.5px;line-height:1.5}
+.info-item em{font-size:21px}
+.mem-num{font-size:72px}
+.mem-num small{font-size:26px}
+.mem-cap{font-size:17px;margin-top:9px}
+.mem-bar{height:10px;margin-top:16px;border-radius:3px}
+.memory-group .row .btn.small{min-height:58px;font-size:20px}
+
+/* sliders */
+input[type=range]{height:48px}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:4px}
+input[type=range]::-webkit-slider-thumb{width:34px;height:34px;margin-top:-12px}
+
+/* switches & record sheet */
+.switch{width:100px;height:52px;border-radius:26px;border-width:1.5px}
+.switch::after{top:4px;left:4px;width:42px;height:42px}
+.switch.on::after{transform:translateX(48px)}
+.switch-hit{width:132px;height:80px}
+.sheet{width:840px;padding:26px 36px 26px;border-radius:18px}
+.sheet header{margin-bottom:10px;padding-bottom:14px}
+.sheet h2{font-size:36px}
+.sheet .ic-btn{width:52px;height:52px;font-size:24px}
+.sheet .row{min-height:104px;gap:18px}
+.sheet .row-label{font-size:25px}
+.sheet .segmented button{min-height:60px;padding:0 22px;font-size:21px}
+.sheet .switch-hit{height:96px}
+.sheet-foot{gap:12px;margin-top:16px}
+.sheet-foot .btn{min-height:66px;font-size:23px}
+.record-pill{min-height:66px;padding:0 14px 0 24px;gap:14px;border-radius:12px;top:18px}
+.rec-dot{width:13px;height:13px}
+.rec-text{gap:14px}
+.rec-text strong{font-size:24px}
+.rec-text span{font-size:18px}
+.record-pill .btn.small{min-height:52px;font-size:19px}
+
+/* notifications */
+.cp-notifs{padding:16px 26px 20px}
+.notifs-head{margin-bottom:14px}
+.notifs-count{font-size:18px;padding:5px 12px;border-radius:7px}
+.notif-actions{gap:12px}
+.notif-list{gap:12px}
+.notif-card{align-items:center;gap:16px;padding:16px 18px;border-radius:13px}
+.notif-ic{width:60px;height:60px;border-radius:12px;font-size:29px}
+.notif-ic .ic{width:29px;height:29px}
+.notif-top{gap:12px}
+.notif-app{font-size:17px}
+.notif-time{font-size:16px}
+.notif-title{font-size:25px;margin-top:4px}
+.notif-body{font-size:20px;margin-top:4px;line-height:1.4}
+.notif-dismiss{width:54px;height:54px;border-radius:11px;font-size:22px}
+.notifs-empty{gap:12px}
+.empty-ic{width:126px;height:126px;font-size:54px;margin-bottom:8px}
+.empty-ic .ic{width:54px;height:54px}
+.notifs-empty h3{font-size:38px}
+.notifs-empty p{font-size:21px;max-width:680px;line-height:1.55}
+.notifs-empty .btn{margin-top:16px}
+
+/* recents */
+.recents-panel{padding:22px 30px 16px}
+.recents-head{gap:20px;margin-bottom:10px;padding-bottom:12px}
+.eyebrow{font-size:12px}
+.panel-title{font-size:42px}
+.panel-sub{font-size:20px;margin-top:6px}
+.recents-actions{gap:12px}
+.recents-actions .btn{min-height:60px;font-size:21px;padding:0 24px}
+.recents-actions .ic-btn{width:58px;height:58px;border-radius:12px;font-size:25px}
+.pick-flag{font-size:14px;padding:6px 16px;gap:8px}
+.pick-flag::before{width:7px;height:7px}
+.shot{height:342px}
+.task-info{gap:12px;padding:10px 4px 0}
+.task-info .app-ic{width:56px;height:56px;border-radius:12px;font-size:28px}
+.shot + .task-info .app-ic{font-size:28px}
+.task-name{font-size:30px}
+.task-meta{font-size:17px;margin-top:3px}
+.screen-badge{font-size:17px;padding:5px 13px;border-radius:6px}
+.task-actions{gap:9px;padding:8px 4px 0}
+.task-actions .btn{min-height:56px;border-radius:10px;font-size:21px;padding:0 16px}
+.task-actions .btn.primary{font-size:22px}
+.task-actions .btn.ghost{font-size:19px;gap:7px}
+.task-actions .btn.ghost .ic{font-size:19px}
+.task-actions .btn.icon-only{width:56px;padding:0}
+.recents-foot{gap:12px;padding-top:8px}
+.deck-nav{width:56px;height:56px;border-radius:12px;font-size:26px}
+.deck-nav .ic{width:24px;height:24px}
+.deck-dots{gap:3px}
+.deck-dot{width:40px;height:56px}
+.deck-dot::after{width:10px;height:10px;border-radius:3px}
+.deck-dot.on::after{width:28px}
+.deck-hint{font-size:17px}
+.recents-dock{gap:16px;margin-top:10px;padding:12px 16px 12px 22px;border-radius:18px}
+.recents-dock::before{left:20px;width:46px;height:3px;border-radius:2px}
+.dock-label{font-size:14px;letter-spacing:.11em}
+.dock-apps{gap:14px}
+.dock-app{width:72px;height:72px;border-radius:18px;font-size:34px}
+.dock-app .ic{width:38px;height:38px}
+.dock-app .dock-running{right:-3px;bottom:-3px;width:13px;height:13px;border-width:2.5px}
+.dock-drawer{height:64px;padding:0 26px;border-radius:14px;font-size:23px;gap:10px}
+.dock-drawer .ic{width:25px;height:25px}
+.recents-empty h3{font-size:40px}
+.recents-empty p{font-size:22px;max-width:680px}
+
+/* app drawer */
+.drawer-panel{padding:22px 30px 16px}
+.drawer-head{gap:16px;margin-bottom:12px;padding-bottom:12px}
+.drawer-tools{gap:12px}
+.drawer-search{width:270px;height:56px;padding:0 10px 0 16px;border-radius:12px;gap:10px}
+.drawer-search .ic{width:21px;height:21px}
+.drawer-search input{font-size:21px}
+.drawer-search-clear{width:38px;height:38px;border-radius:9px}
+.drawer-search-clear .ic{width:15px;height:15px}
+.drawer-filters{gap:10px;margin-bottom:12px}
+.filter-chip{height:52px;padding:0 18px;border-radius:10px;font-size:20px;gap:8px;box-shadow:0 3px 0 rgba(28,28,26,.14)}
+.filter-chip em{font-size:14px;padding:2px 7px;border-radius:5px}
+.filter-chip.on{box-shadow:0 3px 0 #0D0D0B}
+.drawer-count{font-size:15px}
+.drawer-grid{grid-template-columns:repeat(6,1fr);grid-auto-rows:204px;gap:12px;padding:2px 4px 8px 2px}
+.app-cell{gap:8px;border-radius:14px;padding:10px 8px 10px}
+.app-launch{gap:8px}
+.app-tile{width:84px;height:84px;border-radius:17px;font-size:38px}
+.app-tile .ic{width:42px;height:42px}
+.app-name{font-size:23px}
+.app-screen{min-height:44px;padding:0 17px;border-radius:8px;font-size:16px}
+.drawer-foot{gap:16px;margin-top:8px;padding-top:10px}
+.drawer-hint{font-size:15px;gap:9px;line-height:1.4}
+.drawer-hint .ic{width:18px;height:18px}
+.drawer-foot .btn{min-height:52px;font-size:19px;padding:0 20px}
+.drawer-empty h3{font-size:38px}
+.drawer-empty p{font-size:21px;max-width:600px}
+
+/* long-press picker modal */
+.pick-card{width:680px;padding:24px 28px 22px;border-radius:18px}
+.pick-card header{gap:16px;margin-bottom:12px;padding-bottom:12px}
+.pick-app{gap:14px}
+.pick-app-ic{width:64px;height:64px;border-radius:14px}
+.pick-app-ic .ic{width:32px;height:32px}
+.pick-app .eyebrow{font-size:11px}
+.pick-app h2{font-size:30px}
+.pick-sub{font-size:19px;margin-bottom:16px;line-height:1.5}
+.pick-options{gap:14px}
+.pick-option{gap:14px;padding:16px 16px;border-radius:13px;box-shadow:0 3px 0 rgba(28,28,26,.16)}
+.pick-option-ic{width:52px;height:52px;border-radius:11px}
+.pick-option-ic .ic{width:26px;height:26px}
+.pick-option-text b{font-size:25px}
+.pick-option-text small{font-size:15px}
+.pick-check{width:32px;height:32px}
+.pick-check .ic{width:17px;height:17px}
+.pick-current{font-size:17px;margin-top:14px}
+
+/* toast */
+.toast{bottom:46px;padding:14px 26px;border-radius:10px;font-size:22px;max-width:1100px;border-left-width:5px}
+
+
+/* v3.1: 磁贴文字不截断 */
+.tile{padding:11px 11px;gap:10px}
+.tile-ic{width:48px;height:48px}
+.tile-ic .ic{width:25px;height:25px}
+.tile-name{font-size:22px}
+.tile-sub{font-size:15px}
+
+
+
+/* ================= v4: 小屏可读性再放大（与 Android 真机改版同步） ================= */
+.console-topbar{height:100px;padding:0 26px;gap:14px}
+.tb-mark{width:52px;height:52px;border-radius:12px}
+.tb-mark svg{width:30px;height:30px}
+.tb-name b{font-size:24px}
+.tb-name small{font-size:10.5px;letter-spacing:.12em}
+.page-nav button{height:64px;padding:0 18px;font-size:24px;border-radius:10px;gap:8px}
+.page-nav button .pn-idx{font-size:13px}
+.tb-clock span{font-size:30px}
+.tb-clock small{font-size:16px}
+.tb-chip{width:40px;height:40px;font-size:21px}
+.tb-battery{font-size:22px}
+.bat-bar{width:44px;height:22px}
+.tb-right .ic-btn{width:64px;height:64px;border-radius:13px;font-size:29px}
+.ic-btn{width:60px;height:60px;border-radius:13px;font-size:27px}
+.btn{min-height:70px;padding:0 28px;font-size:26px;border-radius:12px}
+.btn .ic{font-size:26px}
+.btn.small{min-height:62px;font-size:23px}
+
+/* main page */
+.cp-main{padding:14px 26px 16px}
+.hud-card{padding:20px 24px;gap:12px;border-radius:15px}
+.hud-head .mini-label{font-size:12.5px}
+.hud-live{font-size:14px}
+.hud-mode-label{font-size:21px}
+.hud-mode-label .ic{font-size:22px}
+.hud-mode-val{font-size:64px}
+.hm-label{font-size:17.5px;gap:8px}
+.hm-label .ic{font-size:19px}
+.hud-metric{padding:10px 12px;gap:4px}
+.hud-metric b{font-size:27px}
+.hud-mem{padding:12px 14px}
+.hud-mem-head .hm-label{font-size:17.5px}
+.hud-mem-head b{font-size:31px}
+.fader-card{padding:10px 20px 14px;gap:2px}
+.fader-card .slider-label{font-size:22px}
+.fader-card output{font-size:26px}
+.fader-card input[type=range]{height:48px}
+.section-head .sec-idx{font-size:17px}
+.section-head h3{font-size:28px}
+.section-head .mini-label{font-size:12px}
+.tile{padding:11px 11px;gap:10px;border-radius:12px}
+.tile-ic{width:52px;height:52px;border-radius:11px}
+.tile-ic .ic{width:27px;height:27px}
+.tile-name{font-size:25px}
+.tile-sub{font-size:17.5px}
+.media-card{min-height:132px;padding:16px 18px;border-radius:14px}
+.media-art{width:88px;height:88px;border-radius:12px}
+.media-art .ic{width:38px;height:38px}
+.media-title{font-size:28px}
+.media-artist{font-size:18px}
+.media-time{font-size:17px}
+.media-progress{height:15px}
+.media-btn{width:60px;height:60px}
+.media-btn .ic{width:24px;height:24px}
+.media-btn.play{width:76px}
+.panel-foot .btn{min-height:70px;font-size:26px;border-radius:12px}
+.panel-foot .btn .ic{font-size:27px}
+
+/* console */
+.cp-console{padding:14px 26px 20px}
+.console-head h2{font-size:46px}
+.ch-title .mini-label{font-size:15px}
+.console-tabs button{height:64px;padding:0 21px;border-radius:11px;font-size:24px;gap:9px}
+.console-tabs button .ic{font-size:24px}
+.group{padding:18px 24px 12px;border-radius:15px}
+.group-title{font-size:30px}
+.group-title::before{font-size:16px}
+.row{min-height:112px;padding:8px 0;gap:20px}
+.row-label{font-size:27px}
+.row-note{font-size:19px}
+.row .slider-row{grid-template-columns:196px 1fr 110px;min-height:70px;gap:16px}
+.row .slider-label{font-size:24px}
+.row output{font-size:25px}
+.segmented button{min-height:64px;padding:0 23px;font-size:23px}
+.segmented.small button{min-height:52px;padding:0 18px;font-size:20px}
+.info-item b{font-size:24px}
+.info-item span{font-size:20px;line-height:1.55}
+.info-item em{font-size:23px}
+.mem-cap{font-size:19px}
+.memory-group .row .btn.small{min-height:64px;font-size:23px}
+
+/* sheet */
+.sheet{width:900px;padding:26px 38px 26px;border-radius:18px}
+.sheet h2{font-size:40px}
+.sheet .ic-btn{width:60px;height:60px;font-size:27px}
+.sheet .row{min-height:114px;gap:18px}
+.sheet .row-label{font-size:28px}
+.sheet .segmented button{min-height:66px;padding:0 24px;font-size:24px}
+.sheet .switch{width:112px;height:58px;border-radius:29px}
+.sheet .switch::after{width:48px;height:48px}
+.sheet .switch.on::after{transform:translateX(54px)}
+.sheet .switch-hit{width:146px;height:92px}
+.sheet-foot .btn{min-height:72px;font-size:26px}
+
+/* notifications */
+.cp-notifs{padding:14px 26px 20px}
+.notifs-count{font-size:21px;padding:6px 14px}
+.notif-card{align-items:center;gap:16px;padding:18px 20px;border-radius:13px}
+.notif-ic{width:68px;height:68px;border-radius:14px;font-size:32px}
+.notif-ic .ic{width:32px;height:32px}
+.notif-app{font-size:20px}
+.notif-time{font-size:18px}
+.notif-title{font-size:28px}
+.notif-body{font-size:22px}
+.notif-dismiss{width:64px;height:64px;border-radius:12px;font-size:25px}
+.notifs-empty h3{font-size:42px}
+.notifs-empty p{font-size:23px;max-width:760px}
+.empty-ic{width:136px;height:136px;font-size:58px}
+.empty-ic .ic{width:58px;height:58px}
+
+/* recents & dock */
+.recents-head{padding-bottom:12px}
+.panel-title{font-size:46px}
+.panel-sub{font-size:23px}
+.recents-actions .btn{min-height:72px;font-size:24px;padding:0 26px;border-radius:12px}
+.recents-actions .ic-btn{width:68px;height:68px;border-radius:13px;font-size:29px}
+.pick-flag{font-size:15px}
+.task-info .app-ic{width:64px;height:64px;border-radius:14px;font-size:30px}
+.task-name{font-size:33px}
+.task-meta{font-size:19px}
+.screen-badge{font-size:19px;padding:6px 15px}
+.task-actions .btn{min-height:64px;font-size:25px;padding:0 18px}
+.task-actions .btn.primary{font-size:25px}
+.task-actions .btn.ghost{font-size:20px}
+.task-actions .btn.ghost .ic{font-size:21px}
+.task-actions .btn.icon-only{width:64px}
+.recents-foot{padding-top:8px}
+.deck-nav{width:64px;height:64px;border-radius:13px;font-size:29px}
+.deck-nav .ic{width:27px;height:27px}
+.deck-dot{width:46px;height:64px}
+.deck-hint{font-size:19px}
+.recents-dock{gap:14px;padding:16px 16px 16px 22px;border-radius:20px}
+.dock-label{font-size:16px;letter-spacing:.1em}
+.dock-apps{gap:14px}
+.dock-app{width:92px;height:92px;border-radius:22px;font-size:40px}
+.dock-app .ic{width:48px;height:48px}
+.dock-app .dock-running{right:-4px;bottom:-4px;width:16px;height:16px;border-width:3px}
+.dock-drawer{height:86px;padding:0 28px;border-radius:17px;font-size:26px;gap:11px}
+.dock-drawer .ic{width:29px;height:29px}
+.recents-empty h3{font-size:44px}
+.recents-empty p{font-size:24px}
+
+/* app drawer */
+.drawer-panel{padding:24px 30px 16px}
+.drawer-head{padding-bottom:14px}
+.drawer-search{width:300px;height:64px;border-radius:13px;gap:11px}
+.drawer-search .ic{width:24px;height:24px}
+.drawer-search input{font-size:24px}
+.drawer-search-clear{width:44px;height:44px}
+.drawer-search-clear .ic{width:18px;height:18px}
+.drawer-filters{gap:10px;margin-bottom:12px}
+.filter-chip{height:60px;padding:0 20px;border-radius:11px;font-size:23px;gap:10px}
+.filter-chip em{font-size:16px;padding:3px 8px}
+.drawer-count{font-size:18px}
+.drawer-grid{grid-auto-rows:210px;gap:12px}
+.app-cell{gap:8px;padding:8px 8px 10px}
+.app-tile{width:96px;height:96px;border-radius:19px;font-size:42px}
+.app-tile .ic{width:46px;height:46px}
+.app-name{font-size:26px}
+.app-screen{min-height:50px;padding:0 18px;border-radius:9px;font-size:18px}
+.drawer-hint{font-size:18px;gap:10px}
+.drawer-hint .ic{width:21px;height:21px}
+.drawer-foot .btn{min-height:64px;font-size:22px;padding:0 22px;border-radius:11px}
+.drawer-empty h3{font-size:42px}
+.drawer-empty p{font-size:23px}
+
+/* picker */
+.pick-card{width:740px;padding:24px 28px 22px;border-radius:18px}
+.pick-app-ic{width:76px;height:76px;border-radius:16px}
+.pick-app-ic .ic{width:38px;height:38px}
+.pick-app .eyebrow{font-size:13px}
+.pick-app h2{font-size:34px}
+.pick-sub{font-size:21px}
+.pick-options{gap:14px}
+.pick-option{padding:18px 16px;border-radius:14px}
+.pick-option-ic{width:56px;height:56px;border-radius:12px}
+.pick-option-ic .ic{width:29px;height:29px}
+.pick-option-text b{font-size:28px}
+.pick-option-text small{font-size:17px}
+.pick-check{width:36px;height:36px}
+.pick-check .ic{width:20px;height:20px}
+.pick-current{font-size:19px}
+
+/* keyboard / toast */
+.kb-panel{padding-top:6px}
+.kb-key{min-height:66px;font-size:26px}
+.kb-key.special{font-size:23px}
+.kb-key.primary{font-size:24px}
+.kb-hint{font-size:17px}
+.toast{bottom:40px;padding:16px 30px;border-radius:12px;font-size:25px;max-width:1120px;border-left-width:6px}
+
+</style>
+</head>
+<body>
+
+<!-- ============ icon sprite (monoline, no emoji) ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 9.5a14 14 0 0 1 18 0"/><path d="M6.2 13a9.4 9.4 0 0 1 11.6 0"/><path d="M9.3 16.4a4.8 4.8 0 0 1 5.4 0"/><circle cx="12" cy="19.6" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-bt" viewBox="0 0 24 24"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-plane" viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.6a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2.5 2v1L12 21l4.5 1v-1L14 19v-5.5L21 16z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.7L20 8"/><path d="M20 4v4h-4"/><path d="M20 12a8 8 0 0 1-13.7 5.7L4 16"/><path d="M4 20v-4h4"/></symbol>
+  <symbol id="i-silent" viewBox="0 0 24 24"><path d="M4 9h3l5-4v14l-5-4H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></symbol>
+  <symbol id="i-shot" viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8"/><path d="M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8"/><path d="M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16"/><path d="M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><rect x="8.5" y="8.5" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5.5 13.5H11L10 21l7.5-10.5H12L13 3z"/></symbol>
+  <symbol id="i-fan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M12 9.6c0-3.8 1.4-5.8 3.8-5.8 0 3.8-1.4 5.8-3.8 5.8z"/><path d="M14.4 12c3.8 0 5.8 1.4 5.8 3.8-3.8 0-5.8-1.4-5.8-3.8z"/><path d="M12 14.4c0 3.8-1.4 5.8-3.8 5.8 0-3.8 1.4-5.8 3.8-5.8z"/><path d="M9.6 12c-3.8 0-5.8-1.4-5.8-3.8 3.8 0 5.8 1.4 5.8 3.8z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></symbol>
+  <symbol id="i-focus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.2"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><path d="M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.2 12 3 12 3z"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.6M12 18.6v2.6M4.2 4.2l1.9 1.9M17.9 17.9l1.9 1.9M2.8 12h2.6M18.6 12h2.6M4.2 19.8l1.9-1.9M17.9 6.1l1.9-1.9"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9h3l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a8.5 8.5 0 0 1 0 12"/></symbol>
+  <symbol id="i-audio" viewBox="0 0 24 24"><path d="M4 9h3l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a8.5 8.5 0 0 1 0 12"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M18.5 7H20M4 17h1.5M11 17h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></symbol>
+  <symbol id="i-utility" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.4"/><path d="M6 10h.01M9.4 10h.01M12.8 10h.01M16.2 10h.01M19 10h.01M6 13.6h.01M18.4 13.6h.01M9.2 14h5.6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5.2v-6H9.2v6H4z"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M4 12h16M7.5 8.5L4 12l3.5 3.5M16.5 8.5L20 12l-3.5 3.5"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5l9 4.8-9 4.8-9-4.8z"/><path d="M3 12.5l9 4.8 9-4.8"/><path d="M3 16.8l9 4.8 9-4.8"/></symbol>
+  <symbol id="i-browser" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2"/><path d="M12 3.4c3 3.1 3 14.1 0 17.2M12 3.4c-3 3.1-3 14.1 0 17.2"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 6.2A2.2 2.2 0 0 1 6.2 4h11.6A2.2 2.2 0 0 1 20 6.2v7.6a2.2 2.2 0 0 1-2.2 2.2H9.4L4 20z"/><path d="M8 9h8M8 12h5"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6.2l10-2V16"/><circle cx="6.4" cy="18" r="2.6"/><circle cx="16.4" cy="16" r="2.6"/></symbol>
+  <symbol id="i-photos" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M4 15.5l4.4-4.2 3.4 3.2 3-2.8 5 4.8"/><circle cx="8.4" cy="9.2" r="1.4"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 7.5h6"/><path d="M8.6 11.5h.01M12 11.5h.01M15.4 11.5h.01M8.6 14.6h.01M12 14.6h.01M15.4 14.6h.01M8.6 17.6h.01M12 17.6h.01M15.4 17.6h.01" stroke-width="2.4"/></symbol>
+  <symbol id="i-notes" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.2V12l3.2 2"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.2h3.2L8.8 5.6h6.4l1.6 2.6H20v10.2H4z"/><circle cx="12" cy="13.2" r="3.4"/></symbol>
+  <symbol id="i-files" viewBox="0 0 24 24"><path d="M3.5 7.2A1.7 1.7 0 0 1 5.2 5.5h4.6l2 2h7A1.7 1.7 0 0 1 20.5 9.2v8.6a1.7 1.7 0 0 1-1.7 1.7H5.2a1.7 1.7 0 0 1-1.7-1.7z"/></symbol>
+  <symbol id="i-weather" viewBox="0 0 24 24"><path d="M7 16.5a4 4 0 0 1 .6-7.9A5.5 5.5 0 0 1 18.2 10a3.4 3.4 0 0 1-.1 6.5z"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M3.5 6.2l5.7-2 5.6 2 5.7-2v13.6l-5.7 2-5.6-2-5.7 2z"/><path d="M9.2 4.2v13.6M14.8 6.2v13.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.5L19 6.8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M15.8 15.8L21 21"/></symbol>
+  <symbol id="i-mark" viewBox="0 0 24 24"><path d="M4 7.5h16M4 12h16M4 16.5h16"/><path d="M12 3.8v4.4M12 18.2v2"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7.5 5h3.2v14H7.5zM13.3 5h3.2v14h-3.2z" fill="currentColor" stroke="none"/></symbol>
+</svg>
+
+<header class="page-head">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-bolt"/></svg></span>
+    <div>
+      <p class="eyebrow">DuoGlide · 风格方向 B</p>
+      <h1>钛银仪表 <span>TITANIUM INSTRUMENT · HARDWARE DECK</span></h1>
+    </div>
+  </div>
+  <div class="head-tools">
+    <span class="backlink">方向 B · 定稿方向</span>
+    <span class="backlink">1280 × 960 · 120 Hz · 下屏</span>
+  </div>
+</header>
+
+<main>
+  <section class="stage-wrap" aria-label="下屏 1280×960 交互原型">
+    <div id="stageScale">
+      <div class="stage" id="stage">
+
+        <!-- 下屏正在运行的内容（模拟画面） -->
+        <div class="underlying" aria-hidden="true">
+          <div class="scene-a">
+            <p class="under-kicker">GAME MODE / 下屏画面 · 模拟页</p>
+            <h2 class="under-title">星港漫游 · 第三章</h2>
+            <p class="under-sub">游戏中下拉呼出性能控制台 · 左右滑动切换页面</p>
+            <span class="under-chip">1280 × 960 · 120 Hz · FRAME 16.6ms</span>
+          </div>
+        </div>
+
+        <!-- 顶部 / 底部手势条 -->
+        <button class="gesture-bar top" id="topBar" type="button" aria-label="顶部手势条：向下拖动或点击打开性能控制台">
+          <span class="bar-handle" aria-hidden="true"></span>
+          <span class="bar-label">下拉控制台</span>
+        </button>
+        <button class="gesture-bar bottom" id="bottomBar" type="button" aria-label="底部手势条：按住 0.38 秒打开最近任务">
+          <span class="bar-label">按住 0.38s · 最近任务</span>
+          <span class="bar-handle" aria-hidden="true"></span>
+          <span id="bottomCharge" aria-hidden="true"></span>
+        </button>
+
+        <div class="scrim" id="scrim" aria-hidden="true"></div>
+
+        <!-- ================= 控制台（三页横向分页：通知 ⇄ 控制台 ⇄ 全部控制） ================= -->
+        <section class="panel control-panel" id="controlPanel" role="dialog" aria-modal="true" aria-label="性能控制台">
+          <header class="console-topbar">
+            <div class="tb-brand">
+              <span class="tb-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-bolt"/></svg></span>
+              <span class="tb-name"><b>DUOGLIDE</b><small>PERFORMANCE CONSOLE</small></span>
+            </div>
+            <nav class="page-nav" aria-label="控制台页面">
+              <button type="button" data-page-nav="2"><span class="pn-idx">01</span>通知</button>
+              <button type="button" data-page-nav="0" class="on"><span class="pn-idx">02</span>控制台</button>
+              <button type="button" data-page-nav="1"><span class="pn-idx">03</span>全部控制</button>
+            </nav>
+            <div class="tb-right">
+              <div class="tb-clock"><span id="clock">18:41</span><small>12月21日 周一</small></div>
+              <div class="tb-status" aria-hidden="true">
+                <span class="tb-chip" data-status="wifi" title="Wi‑Fi 已连接"><svg class="ic"><use href="#i-wifi"/></svg><i class="led on"></i></span>
+                <span class="tb-chip" data-status="bt" title="蓝牙已开启"><svg class="ic"><use href="#i-bt"/></svg><i class="led on"></i></span>
+                <span class="tb-chip dim" data-status="dnd" title="勿扰关闭"><svg class="ic"><use href="#i-moon"/></svg><i class="led"></i></span>
+              </div>
+              <span class="tb-battery" title="电量 96%"><span class="bat-bar"><i style="width:96%"></i></span><b>96%</b></span>
+              <button class="ic-btn" id="controlClose" type="button" aria-label="收起控制台"><svg class="ic"><use href="#i-close"/></svg></button>
+            </div>
+          </header>
+
+          <div class="cp-pager" id="cpPager">
+
+            <!-- ---------- 第 0 页：控制台主页面 ---------- -->
+            <div class="cp-page cp-main page-active" data-cp-page="0">
+              <div class="dash-grid">
+                <aside class="dash-left">
+                  <section class="hud-card" aria-label="性能监测">
+                    <div class="hud-head">
+                      <span class="mini-label">SYSTEM MONITOR</span>
+                      <span class="hud-live"><i></i>LIVE</span>
+                    </div>
+                    <div class="hud-mode">
+                      <div class="hud-mode-label"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg>性能模式</div>
+                      <div class="hud-mode-val" id="hudMode">标准</div>
+                      <div class="hud-mode-bars" id="hudModeBars" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+                    </div>
+                    <div class="hud-metrics">
+                      <div class="hud-metric"><span class="hm-label"><svg class="ic" aria-hidden="true"><use href="#i-fan"/></svg>风扇</span><b id="hudFan">智能</b></div>
+                      <div class="hud-metric"><span class="hm-label"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>刷新率</span><b id="hudRefresh">120 Hz</b></div>
+                      <div class="hud-metric"><span class="hm-label"><svg class="ic" aria-hidden="true"><use href="#i-focus"/></svg>焦点锁</span><b id="hudFocus">自动</b></div>
+                      <div class="hud-metric"><span class="hm-label"><svg class="ic" aria-hidden="true"><use href="#i-audio"/></svg>音频路由</span><b id="hudAudio">自动</b></div>
+                      <div class="hud-metric"><span class="hm-label"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>双屏亮度</span><b id="hudBright">70%</b></div>
+                      <div class="hud-metric"><span class="hm-label"><svg class="ic" aria-hidden="true"><use href="#i-volume"/></svg>媒体音量</span><b id="hudVol">55%</b></div>
+                    </div>
+                    <div class="hud-mem">
+                      <div class="hud-mem-head">
+                        <span class="hm-label"><svg class="ic" aria-hidden="true"><use href="#i-chip"/></svg>可用内存</span>
+                        <b id="hudMem">3.4 GB</b>
+                      </div>
+                      <div class="hud-mem-bar" id="hudMemBar" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+                    </div>
+                  </section>
+
+                  <section class="fader-card" aria-label="亮度与音量">
+                    <label class="slider-row">
+                      <span class="slider-label">双屏亮度</span>
+                      <input type="range" min="0" max="100" value="70" data-unit="%" aria-label="双屏亮度">
+                      <output>70%</output>
+                    </label>
+                    <label class="slider-row">
+                      <span class="slider-label">媒体音量</span>
+                      <input type="range" min="0" max="100" value="55" data-unit="%" aria-label="媒体音量">
+                      <output>55%</output>
+                    </label>
+                  </section>
+                </aside>
+
+                <div class="dash-right">
+                  <section class="tile-section">
+                    <div class="section-head"><span class="sec-idx">01</span><h3>快捷控制</h3><span class="mini-label">QUICK CONTROL</span></div>
+                    <div class="tiles-page" data-page="0">
+                      <button class="tile on" type="button" data-tile="wifi" aria-pressed="true">
+                        <span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-wifi"/></svg></span>
+                        <span class="tile-text"><span class="tile-name">Wi‑Fi</span><span class="tile-sub">已连接 Duo-5G</span></span>
+                      </button>
+                      <button class="tile on" type="button" data-tile="bt" aria-pressed="true">
+                        <span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-bt"/></svg></span>
+                        <span class="tile-text"><span class="tile-name">蓝牙</span><span class="tile-sub">已连接 手柄</span></span>
+                      </button>
+                      <button class="tile" type="button" data-tile="dnd" aria-pressed="false">
+                        <span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg></span>
+                        <span class="tile-text"><span class="tile-name">勿扰</span><span class="tile-sub">已关闭</span></span>
+                      </button>
+                      <button class="tile" type="button" data-tile="airplane" aria-pressed="false">
+                        <span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-plane"/></svg></span>
+                        <span class="tile-text"><span class="tile-name">飞行模式</span><span class="tile-sub">已关闭</span></span>
+                      </button>
+                      <button class="tile on" type="button" data-tile="rotate" aria-pressed="true">
+                        <span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-rotate"/></svg></span>
+                        <span class="tile-text"><span class="tile-name">自动旋转</span><span class="tile-sub">自动旋转</span></span>
+                      </button>
+                      <button class="tile" type="button" data-tile="silent" aria-pressed="false">
+                        <span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-silent"/></svg></span>
+                        <span class="tile-text"><span class="tile-name">静音</span><span class="tile-sub">响铃</span></span>
+                      </button>
+                      <button class="tile" type="button" data-tile="screenshot">
+                        <span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-shot"/></svg></span>
+                        <span class="tile-text"><span class="tile-name">截屏</span><span class="tile-sub">保存到相册</span></span>
+                      </button>
+                      <button class="tile" type="button" data-tile="record">
+                        <span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-rec"/></svg></span>
+                        <span class="tile-text"><span class="tile-name">录屏</span><span class="tile-sub">双屏拼接 · 内录</span></span>
+                      </button>
+                    </div>
+                  </section>
+
+                  <section class="tile-section">
+                    <div class="section-head"><span class="sec-idx">02</span><h3>性能与系统</h3><span class="mini-label">SYSTEM / PERF</span></div>
+                    <div class="tiles-page" data-page="1">
+                      <button class="tile" type="button" data-tile="perf">
+                        <span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span>
+                        <span class="tile-text"><span class="tile-name">性能模式</span><span class="tile-sub">标准</span></span>
+                      </button>
+                      <button class="tile" type="button" data-tile="fan">
+                        <span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-fan"/></svg></span>
+                        <span class="tile-text"><span class="tile-name">风扇</span><span class="tile-sub">智能</span></span>
+                      </button>
+                      <button class="tile" type="button" data-tile="refresh">
+                        <span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></span>
+                        <span class="tile-text"><span class="tile-name">刷新率</span><span class="tile-sub">120 Hz</span></span>
+                      </button>
+                      <button class="tile" type="button" data-tile="focus">
+                        <span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-focus"/></svg></span>
+                        <span class="tile-text"><span class="tile-name">焦点锁</span><span class="tile-sub">自动</span></span>
+                      </button>
+                      <button class="tile" type="button" data-tile="memory">
+                        <span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-chip"/></svg></span>
+                        <span class="tile-text"><span class="tile-name">清理内存</span><span class="tile-sub">可用 3.4 GB</span></span>
+                      </button>
+                      <button class="tile" type="button" data-tile="color">
+                        <span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg></span>
+                        <span class="tile-text"><span class="tile-name">色温校准</span><span class="tile-sub">上 / 下屏独立</span></span>
+                      </button>
+                      <button class="tile" type="button" data-tile="audio">
+                        <span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-audio"/></svg></span>
+                        <span class="tile-text"><span class="tile-name">音频路由</span><span class="tile-sub">自动</span></span>
+                      </button>
+                      <button class="tile tile-jump" type="button" data-tile="console">
+                        <span class="tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg></span>
+                        <span class="tile-text"><span class="tile-name">全部控制</span><span class="tile-sub">完整控制面板</span></span>
+                      </button>
+                    </div>
+                  </section>
+
+                  <!-- 媒体控制器（始终显示，无会话占位） -->
+                  <div class="media-card" id="mediaCard">
+                    <div class="media-art" id="mediaArt" style="--tint:#FF8A5C"><svg class="ic" aria-hidden="true"><use href="#i-music"/></svg></div>
+                    <div class="media-main">
+                      <div class="media-top">
+                        <span class="media-info"><b class="media-title" id="mediaTitle">夜航</b><span class="media-artist" id="mediaArtist">Duo Sessions</span></span>
+                        <span class="media-time" id="mediaTime">1:24 / 3:42</span>
+                      </div>
+                      <div class="media-progress" id="mediaProgress" role="progressbar" aria-label="播放进度 1:24 / 3:42" aria-valuemin="0" aria-valuemax="222" aria-valuenow="84"><i id="mediaFill"></i></div>
+                    </div>
+                    <div class="media-ctrl">
+                      <button class="media-btn prev" id="mediaPrev" type="button" aria-label="上一首"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
+                      <button class="media-btn play" id="mediaPlay" type="button" aria-label="播放" aria-pressed="false"><svg class="ic icon-play" aria-hidden="true"><use href="#i-play"/></svg><svg class="ic icon-pause" aria-hidden="true"><use href="#i-pause"/></svg></button>
+                      <button class="media-btn next" id="mediaNext" type="button" aria-label="下一首"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <footer class="panel-foot">
+                <button class="btn primary" id="openConsole" type="button"><svg class="ic" aria-hidden="true"><use href="#i-utility"/></svg>实用工具</button>
+                <button class="btn ghost" id="openSettings" type="button"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg>设置</button>
+                <button class="btn ghost" id="panelCloseBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>收起</button>
+              </footer>
+            </div>
+
+            <!-- ---------- 第 1 页：全部控制（横向标签页） ---------- -->
+            <div class="cp-page cp-console" data-cp-page="1" aria-label="全部控制">
+              <header class="console-head">
+                <div class="ch-title">
+                  <span class="mini-label">CONTROL DECK</span>
+                  <h2>全部控制</h2>
+                </div>
+                <div class="console-tabs" role="tablist" aria-label="全部控制标签页">
+                  <button type="button" role="tab" class="on" aria-selected="true" data-tab="screen"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>屏幕</button>
+                  <button type="button" role="tab" aria-selected="false" data-tab="perf"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg>性能</button>
+                  <button type="button" role="tab" aria-selected="false" data-tab="display"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg>显示</button>
+                  <button type="button" role="tab" aria-selected="false" data-tab="tools"><svg class="ic" aria-hidden="true"><use href="#i-audio"/></svg>工具</button>
+                </div>
+              </header>
+
+              <div class="console-body" id="consoleBody">
+
+                <!-- 标签：屏幕 -->
+                <div class="tab-page tab-active" data-tab-page="screen" role="tabpanel">
+                  <section class="group">
+                    <h3 class="group-title">双屏模式</h3>
+                    <div class="row">
+                      <span class="row-label">显示方式</span>
+                      <div class="segmented" data-seg="screenmode" role="group" aria-label="双屏模式">
+                        <button type="button" class="on" data-value="dual">双屏同显</button>
+                        <button type="button" data-value="top">仅上屏</button>
+                        <button type="button" data-value="bottom">仅下屏</button>
+                      </div>
+                    </div>
+                  </section>
+                  <div class="tab-cols">
+                    <section class="group">
+                      <h3 class="group-title">亮度</h3>
+                      <div class="row"><label class="slider-row"><span class="slider-label">双屏亮度</span><input type="range" min="0" max="100" value="70" data-unit="%" aria-label="双屏亮度"><output>70%</output></label></div>
+                      <div class="row"><label class="slider-row"><span class="slider-label">主屏亮度</span><input type="range" min="0" max="100" value="60" data-unit="%" aria-label="主屏亮度"><output>60%</output></label></div>
+                      <div class="row"><label class="slider-row"><span class="slider-label">副屏亮度</span><input type="range" min="0" max="100" value="70" data-unit="%" aria-label="副屏亮度"><output>70%</output></label></div>
+                    </section>
+                    <section class="group">
+                      <h3 class="group-title">音量</h3>
+                      <div class="row"><label class="slider-row"><span class="slider-label">主屏音量</span><input type="range" min="0" max="100" value="40" data-unit="%" aria-label="主屏音量"><output>40%</output></label></div>
+                      <div class="row"><label class="slider-row"><span class="slider-label">副屏音量</span><input type="range" min="0" max="100" value="30" data-unit="%" aria-label="副屏音量"><output>30%</output></label></div>
+                      <div class="row"><label class="slider-row"><span class="slider-label">媒体音量</span><input type="range" min="0" max="100" value="55" data-unit="%" aria-label="媒体音量"><output>55%</output></label></div>
+                    </section>
+                  </div>
+                </div>
+
+                <!-- 标签：性能 -->
+                <div class="tab-page" data-tab-page="perf" role="tabpanel" hidden>
+                  <div class="tab-cols tab-cols-wide">
+                    <section class="group">
+                      <h3 class="group-title">性能与散热</h3>
+                      <div class="row">
+                        <span class="row-label">性能模式</span>
+                        <div class="segmented" data-seg="perf" role="group" aria-label="性能模式">
+                          <button type="button" class="on" data-value="standard">标准</button>
+                          <button type="button" data-value="performance">性能</button>
+                          <button type="button" data-value="turbo">高性能</button>
+                        </div>
+                      </div>
+                      <div class="row">
+                        <span class="row-label">风扇</span>
+                        <div class="segmented" data-seg="fan" role="group" aria-label="风扇模式">
+                          <button type="button" class="on" data-value="smart">智能</button>
+                          <button type="button" data-value="quiet">安静</button>
+                          <button type="button" data-value="turbo">强冷</button>
+                          <button type="button" data-value="off">关闭</button>
+                        </div>
+                      </div>
+                      <div class="row">
+                        <span class="row-label">刷新率</span>
+                        <div class="segmented" data-seg="refresh" role="group" aria-label="刷新率">
+                          <button type="button" class="on" data-value="120">120 Hz</button>
+                          <button type="button" data-value="60">60 Hz</button>
+                        </div>
+                      </div>
+                      <div class="row">
+                        <span class="row-label">焦点锁</span>
+                        <div class="segmented" data-seg="focus" role="group" aria-label="焦点锁">
+                          <button type="button" class="on" data-value="auto">自动</button>
+                          <button type="button" data-value="top">锁上屏</button>
+                          <button type="button" data-value="bottom">锁下屏</button>
+                        </div>
+                      </div>
+                    </section>
+                    <section class="group memory-group">
+                      <h3 class="group-title">内存管理</h3>
+                      <div class="mem-readout">
+                        <span class="mem-num" id="memNum">3.4<small>GB</small></span>
+                        <span class="mem-cap">当前可用内存 · 后台 12 个应用</span>
+                        <div class="mem-bar" aria-hidden="true"><i id="memBarFill" style="width:62%"></i></div>
+                      </div>
+                      <div class="row mem-row">
+                        <span class="row-label">释放后台与缓存</span>
+                        <div class="btn-row">
+                          <button class="btn primary small" id="cleanMemory" type="button"><svg class="ic" aria-hidden="true"><use href="#i-chip"/></svg>立即清理</button>
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                </div>
+
+                <!-- 标签：显示 -->
+                <div class="tab-page" data-tab-page="display" role="tabpanel" hidden>
+                  <div class="tab-cols tab-cols-wide">
+                    <section class="group" id="groupColor">
+                      <div class="group-head">
+                        <h3 class="group-title">色温与显示</h3>
+                        <button class="btn ghost small" id="resetDisplay" type="button">恢复默认</button>
+                      </div>
+                      <div class="row"><label class="slider-row"><span class="slider-label">上屏色温</span><input type="range" min="5000" max="7500" step="50" value="6500" data-default="6500" data-unit="K" aria-label="上屏色温"><output>6500K</output></label></div>
+                      <div class="row"><label class="slider-row"><span class="slider-label">下屏色温</span><input type="range" min="5000" max="7500" step="50" value="6900" data-default="6900" data-unit="K" aria-label="下屏色温"><output>6900K</output></label></div>
+                      <div class="row"><label class="slider-row"><span class="slider-label">上屏饱和度</span><input type="range" min="0" max="100" value="100" data-default="100" data-unit="%" aria-label="上屏饱和度"><output>100%</output></label></div>
+                      <div class="row"><label class="slider-row"><span class="slider-label">下屏饱和度</span><input type="range" min="0" max="100" value="96" data-default="96" data-unit="%" aria-label="下屏饱和度"><output>96%</output></label></div>
+                    </section>
+                    <section class="group">
+                      <h3 class="group-title">校准说明</h3>
+                      <div class="info-list">
+                        <div class="info-item"><b>全局饱和度近似</b><span>系统仅开放全局饱和度，写入值为上下屏饱和度平均值。</span><em id="globalSat">近似值 98%</em></div>
+                        <div class="info-item"><b>单屏色温</b><span>系统未开放单屏色温写入，数值保存在本机设置，重开后保持。</span></div>
+                        <div class="info-item"><b>恢复默认</b><span>上屏 6500K · 下屏 6900K · 上屏 100% · 下屏 96%，并停用全局饱和度近似。</span></div>
+                      </div>
+                    </section>
+                  </div>
+                </div>
+
+                <!-- 标签：工具 -->
+                <div class="tab-page" data-tab-page="tools" role="tabpanel" hidden>
+                  <div class="tab-cols tab-cols-wide">
+                    <section class="group">
+                      <h3 class="group-title">声音与工具</h3>
+                      <div class="row">
+                        <span class="row-label">音频路由</span>
+                        <div class="segmented" data-seg="audio" role="group" aria-label="音频路由">
+                          <button type="button" class="on" data-value="auto">自动</button>
+                          <button type="button" data-value="speaker">扬声器</button>
+                          <button type="button" data-value="bt">蓝牙耳机</button>
+                        </div>
+                      </div>
+                      <div class="row">
+                        <span class="row-label">录屏设置 <span class="row-note">双屏拼接 · 内录</span></span>
+                        <div class="btn-row"><button class="btn ghost small" id="consoleRecord" type="button"><svg class="ic" aria-hidden="true"><use href="#i-rec"/></svg>录屏</button></div>
+                      </div>
+                      <div class="row">
+                        <span class="row-label">应用抽屉 <span class="row-note">已移至最近任务底部 Dock</span></span>
+                        <div class="btn-row"><button class="btn ghost small" id="consoleRecents" type="button"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>打开最近任务</button></div>
+                      </div>
+                    </section>
+                    <section class="group">
+                      <h3 class="group-title">手势提示</h3>
+                      <div class="info-list">
+                        <div class="info-item"><b>顶部下拉</b><span>随时呼出性能控制台，面板覆盖整块下屏。</span></div>
+                        <div class="info-item"><b>左滑 / 右滑</b><span>控制台左滑进入全部控制标签页，右滑进入通知中心。</span></div>
+                        <div class="info-item"><b>底部按住 0.38s</b><span>呼出最近任务；底部 Dock 可打开最近应用或应用抽屉。</span></div>
+                      </div>
+                    </section>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            <!-- ---------- 第 2 页：通知列表（控制台右滑进入） ---------- -->
+            <div class="cp-page cp-notifs" data-cp-page="2" aria-label="通知列表">
+              <header class="console-head notifs-head">
+                <div class="ch-title">
+                  <span class="mini-label">NOTIFICATION FEED</span>
+                  <h2>通知中心 <span class="notifs-count" id="notifsCount">4 条</span></h2>
+                </div>
+                <div class="notif-actions">
+                  <button class="btn ghost small" id="clearNotifs" type="button">全部清除</button>
+                </div>
+              </header>
+              <div class="notifs-body" id="notifsBody">
+                <div class="notif-list" id="notifList"></div>
+                <div class="notifs-empty" id="notifsEmpty" hidden>
+                  <span class="empty-ic" aria-hidden="true"><svg class="ic"><use href="#i-moon"/></svg></span>
+                  <h3>没有新通知</h3>
+                  <p>清除通知或开启勿扰后，新消息会出现在这里。</p>
+                </div>
+                <div class="notifs-empty" id="notifsPerm" hidden>
+                  <span class="empty-ic" aria-hidden="true"><svg class="ic"><use href="#i-audio"/></svg></span>
+                  <h3>开启通知使用权</h3>
+                  <p>显示与清除通知需要通知使用权。数据只在本机处理，不联网、不上传。</p>
+                  <button class="btn primary" id="notifsGrant" type="button">授予权限</button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+
+        <!-- ================= 最近任务中心（截图卡片 + 居中放大轮播 + 最近应用 Dock） ================= -->
+        <section class="panel recents-panel" id="recentsPanel" role="dialog" aria-modal="true" aria-label="最近任务">
+          <header class="recents-head">
+            <div>
+              <p class="eyebrow">TASK SWITCHER</p>
+              <h2 class="panel-title">最近任务</h2>
+              <p class="panel-sub" id="recentsCount">5 个任务 · 左右滑动选择，中间放大</p>
+            </div>
+            <div class="recents-actions">
+              <button class="btn ghost" id="openDrawerRecents" type="button"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg>应用抽屉</button>
+              <button class="btn ghost" id="closeAllTasks" type="button">全部关闭</button>
+              <button class="ic-btn" id="recentsClose" type="button" aria-label="关闭最近任务"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+            </div>
+          </header>
+          <div class="recents-stage" id="recentsStage" aria-label="最近任务卡片轮播，可左右滑动选择">
+            <div class="recents-deck" id="recentsDeck" aria-live="polite"></div>
+          </div>
+          <div class="recents-foot" id="recentsFoot">
+            <button class="deck-nav prev" id="recentsPrev" type="button" aria-label="上一个任务"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
+            <div class="deck-dots" id="recentsDots" role="tablist" aria-label="选择任务"></div>
+            <span class="deck-hint">左右滑动 / ← → 切换选中 · 点中间卡片打开</span>
+            <button class="deck-nav next" id="recentsNext" type="button" aria-label="下一个任务"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
+          </div>
+          <div class="recents-dock" id="recentsDock" aria-label="最近使用的应用">
+            <span class="dock-label">RECENT APPS</span>
+            <div class="dock-apps" id="dockApps"></div>
+            <button class="dock-drawer" id="dockDrawer" type="button"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg>应用抽屉</button>
+          </div>
+          <div class="recents-empty" id="recentsEmpty" hidden>
+            <span class="empty-ic" aria-hidden="true"><svg class="ic"><use href="#i-layers"/></svg></span>
+            <h3>没有最近任务</h3>
+            <p>打开应用后会出现在这里，可切换、关闭或移到另一块屏。</p>
+            <button class="btn primary" id="recentsHome" type="button"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>回到桌面</button>
+          </div>
+        </section>
+
+        <!-- ================= 应用抽屉 ================= -->
+        <section class="panel drawer-panel" id="drawerPanel" role="dialog" aria-modal="true" aria-label="应用抽屉">
+          <header class="drawer-head">
+            <div>
+              <p class="eyebrow">APP LIBRARY</p>
+              <h2 class="panel-title">应用抽屉</h2>
+              <p class="panel-sub" id="drawerSub">共 30 个应用 · 点击打开 · 点角标或长按选择屏幕</p>
+            </div>
+            <div class="drawer-tools">
+              <label class="drawer-search">
+                <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+                <input id="drawerSearch" type="search" placeholder="搜索应用…" autocomplete="off" spellcheck="false" aria-label="搜索应用">
+                <button class="drawer-search-clear" id="drawerSearchClear" type="button" aria-label="清除搜索" hidden><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+              </label>
+              <div class="segmented small" data-seg="sort" role="group" aria-label="排序方式">
+                <button type="button" class="on" data-value="recent">最近</button>
+                <button type="button" data-value="name">名称</button>
+                <button type="button" data-value="screen">屏幕</button>
+              </div>
+              <button class="ic-btn" id="drawerClose" type="button" aria-label="关闭应用抽屉"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+            </div>
+          </header>
+          <div class="drawer-filters" id="drawerFilters" role="tablist" aria-label="按启动屏幕筛选">
+            <button class="filter-chip on" type="button" data-filter="all" role="tab" aria-selected="true">全部 <em id="filterAllCount">12</em></button>
+            <button class="filter-chip" type="button" data-filter="top" role="tab" aria-selected="false">上屏 <em id="filterTopCount">7</em></button>
+            <button class="filter-chip" type="button" data-filter="bottom" role="tab" aria-selected="false">下屏 <em id="filterBottomCount">5</em></button>
+            <span class="drawer-count" id="drawerCount">12 / 12 个应用</span>
+          </div>
+          <div class="drawer-grid" id="drawerGrid"></div>
+          <div class="drawer-empty" id="drawerEmpty" hidden>
+            <span class="empty-ic" aria-hidden="true"><svg class="ic"><use href="#i-grid"/></svg></span>
+            <h3>没有找到应用</h3>
+            <p id="drawerEmptyText">换个关键词试试，或清除搜索与筛选条件。</p>
+            <button class="btn primary" id="drawerResetFilter" type="button">清除搜索与筛选</button>
+          </div>
+          <footer class="drawer-foot">
+            <span class="drawer-hint"><svg class="ic" aria-hidden="true"><use href="#i-focus"/></svg>点击图标：按记忆屏幕打开 · 点击角标：切换记忆屏幕 · 长按图标：选择打开屏幕</span>
+            <button class="btn ghost small" id="drawerManageReset" type="button"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>重置启动屏记忆</button>
+          </footer>
+        </section>
+
+        <!-- ================= 长按选屏弹层 ================= -->
+        <div class="pick-layer" id="screenPick" hidden>
+          <div class="pick-scrim" data-close-pick></div>
+          <section class="pick-card" role="dialog" aria-modal="true" aria-label="选择打开屏幕">
+            <header>
+              <div class="pick-app">
+                <span class="pick-app-ic" id="pickAppIcon"></span>
+                <div>
+                  <p class="eyebrow">OPEN ON SCREEN</p>
+                  <h2 id="pickAppName">应用</h2>
+                </div>
+              </div>
+              <button class="ic-btn" type="button" data-close-pick aria-label="关闭选屏"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+            </header>
+            <p class="pick-sub">选择打开屏幕并记住，下次点击应用图标将默认在这块屏幕打开。</p>
+            <div class="pick-options">
+              <button class="pick-option" type="button" data-pick-screen="上屏">
+                <span class="pick-option-ic"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg></span>
+                <span class="pick-option-text"><b>上屏</b><small>主屏 · 1920×1080</small></span>
+                <span class="pick-check"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>
+              </button>
+              <button class="pick-option" type="button" data-pick-screen="下屏">
+                <span class="pick-option-ic"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg></span>
+                <span class="pick-option-text"><b>下屏</b><small>副屏 · 1280×960</small></span>
+                <span class="pick-check"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>
+              </button>
+            </div>
+            <p class="pick-current" id="pickCurrent">当前记忆：上屏</p>
+          </section>
+        </div>
+
+
+        <!-- ================= 录屏设置弹层 ================= -->
+        <div class="sheet-layer" id="recordSheet" hidden>
+          <div class="sheet-scrim" data-close-sheet></div>
+          <section class="sheet" role="dialog" aria-modal="true" aria-label="录屏设置">
+            <header>
+              <h2>录屏</h2>
+              <button class="ic-btn" type="button" data-close-sheet aria-label="关闭录屏设置"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+            </header>
+            <div class="row">
+              <span class="row-label">目标屏幕</span>
+              <div class="segmented" data-seg="recordTarget" role="group" aria-label="录屏目标屏幕">
+                <button type="button" class="on" data-value="both">双屏拼接</button>
+                <button type="button" data-value="top">上屏</button>
+                <button type="button" data-value="bottom">下屏</button>
+              </div>
+            </div>
+            <div class="row">
+              <span class="row-label">帧率</span>
+              <div class="segmented" data-seg="recordFps" role="group" aria-label="录屏帧率">
+                <button type="button" class="on" data-value="60">60 fps</button>
+                <button type="button" data-value="30">30 fps</button>
+              </div>
+            </div>
+            <div class="row">
+              <span class="row-label">系统内录</span>
+              <button class="switch-hit" type="button" data-switch="audio" aria-pressed="true" aria-label="系统内录音频开关"><span class="switch on"></span></button>
+            </div>
+            <div class="row">
+              <span class="row-label">麦克风</span>
+              <button class="switch-hit" type="button" data-switch="mic" aria-pressed="false" aria-label="麦克风混音开关"><span class="switch"></span></button>
+            </div>
+            <div class="sheet-foot">
+              <button class="btn ghost" type="button" data-close-sheet>取消</button>
+              <button class="btn primary" id="startRecord" type="button"><svg class="ic" aria-hidden="true"><use href="#i-rec"/></svg>开始录制</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- 录屏悬浮条 -->
+        <div class="record-pill" id="recordPill" hidden>
+          <span class="rec-dot" aria-hidden="true"></span>
+          <span class="rec-text"><strong id="recTime">00:00</strong><span id="recMeta">双屏拼接 · 内录 + 麦克风</span></span>
+          <button class="btn ghost small" id="stopRecord" type="button">停止</button>
+        </div>
+
+        <!-- toast -->
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="sample-bar">
+    <span class="sample-label">交互样本</span>
+    <div class="sample-buttons">
+      <button type="button" data-demo="control">下拉控制台</button>
+      <button type="button" data-demo="console">全部控制页</button>
+      <button type="button" data-demo="notifs">通知中心</button>
+      <button type="button" data-demo="notifs-perm">通知权限引导</button>
+      <button type="button" data-demo="media-empty">媒体无会话态</button>
+      <button type="button" data-demo="media-live">媒体有会话态</button>
+      <button type="button" data-demo="recents">最近任务 + Dock</button>
+      <button type="button" data-demo="drawer">应用抽屉</button>
+      <button type="button" data-demo="record">录屏</button>
+      <button type="button" data-demo="reset">重置</button>
+    </div>
+    <p class="sample-hint">屏内可直接手势：顶部向下拖（或点击）拉下<b>性能控制台</b>；控制台<b>左滑</b>进入「全部控制」横向标签页（屏幕 / 性能 / 显示 / 工具）、<b>右滑</b>进入通知中心；按住底部手势条 0.38 秒打开最近任务（底部大号 Dock 可打开最近应用，或进入应用抽屉：支持搜索 / 按屏幕筛选 / 排序 / 长按选屏 / 重置启动屏记忆）。全部界面数据均为演示用示例。</p>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  var stage = $('#stage');
+  var stageScale = $('#stageScale');
+  var topBar = $('#topBar');
+  var bottomBar = $('#bottomBar');
+  var bottomCharge = $('#bottomCharge');
+  var scrim = $('#scrim');
+  var controlPanel = $('#controlPanel');
+  var consoleBody = $('#consoleBody');
+  var recentsPanel = $('#recentsPanel');
+  var drawerPanel = $('#drawerPanel');
+  var recordSheet = $('#recordSheet');
+  var recordPill = $('#recordPill');
+  var toastEl = $('#toast');
+
+  var TABS = ['screen', 'perf', 'display', 'tools'];
+  var BASE_RATIO = 0.77;
+  var scale = 1;
+  var current = null;      // 'control' | 'recents' | 'drawer' | null
+  var cpPage = 0;          // 0 = 控制栏主页面，1 = 全部控制
+  var cpTab = 'screen';
+
+  /* ---------- stage scaling ---------- */
+  function fitStage() {
+    var avail = stageScale.parentElement.clientWidth;
+    scale = Math.min(1, avail / 1280);
+    stage.style.transform = 'scale(' + scale + ')';
+    stageScale.style.width = (1280 * scale) + 'px';
+    stageScale.style.height = (960 * scale) + 'px';
+  }
+  window.addEventListener('resize', fitStage);
+  fitStage();
+
+  /* ---------- 控制台强调色切换：橙焰 / 冰蓝 / 青柠 ---------- */
+  var accentMode = 'amber';
+  try { accentMode = localStorage.getItem('dg-accent') || 'amber'; } catch (_) {}
+  function applyAccent() {
+    document.documentElement.setAttribute('data-accent', accentMode);
+    $$('.theme-switch button').forEach(function (b) { b.classList.toggle('on', b.dataset.accentSet === accentMode); });
+  }
+  $$('.theme-switch button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      accentMode = b.dataset.accentSet;
+      try { localStorage.setItem('dg-accent', accentMode); } catch (_) {}
+      applyAccent();
+    });
+  });
+  applyAccent();
+
+  /* ---------- toast ---------- */
+  var toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2200);
+  }
+
+  /* ---------- control panel view state ---------- */
+  function updatePageNav() {
+    $$('.page-nav button', controlPanel).forEach(function (b) {
+      var on = Number(b.dataset.pageNav) === cpPage;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-current', on ? 'page' : 'false');
+    });
+  }
+  $$('.page-nav button', controlPanel).forEach(function (b) {
+    b.addEventListener('click', function () { goPage(Number(b.dataset.pageNav)); });
+  });
+  function goPage(n) {
+    n = (n === 1 || n === 2) ? n : 0;
+    if (n === cpPage) return;
+    cpPage = n;
+    $$('.cp-page', controlPanel).forEach(function (p) {
+      var on = Number(p.dataset.cpPage) === n;
+      p.classList.toggle('page-active', on);
+      p.setAttribute('aria-hidden', on ? 'false' : 'true');
+    });
+    updatePageNav();
+    var active = $('.cp-page.page-active', controlPanel);
+    if (active) { active.style.transform = ''; active.style.transition = ''; }
+    if (n === 1) consoleBody.scrollTop = 0;
+    if (n === 2) { var nb = $('#notifsBody'); if (nb) nb.scrollTop = 0; }
+  }
+  function setTab(name, dir) {
+    if (TABS.indexOf(name) < 0) name = 'screen';
+    var prev = cpTab;
+    cpTab = name;
+    $$('.console-tabs button', controlPanel).forEach(function (b) {
+      var on = b.dataset.tab === name;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    var d = dir != null ? dir : (TABS.indexOf(name) >= TABS.indexOf(prev) ? 1 : -1);
+    consoleBody.style.setProperty('--tab-dir', d >= 0 ? '24px' : '-24px');
+    $$('.tab-page', consoleBody).forEach(function (p) {
+      var on = p.dataset.tabPage === name;
+      p.classList.remove('tab-active');
+      p.hidden = !on;
+      if (on) { void p.offsetWidth; p.classList.add('tab-active'); }
+    });
+    consoleBody.scrollTop = 0;
+  }
+  function resetControlView() {
+    cpPage = 0; cpTab = 'screen';
+    $$('.cp-page', controlPanel).forEach(function (p) {
+      var on = Number(p.dataset.cpPage) === 0;
+      p.classList.toggle('page-active', on);
+      p.setAttribute('aria-hidden', on ? 'false' : 'true');
+      p.style.transition = ''; p.style.transform = '';
+    });
+    updatePageNav();
+    $$('.console-tabs button', controlPanel).forEach(function (b) {
+      var on = b.dataset.tab === 'screen';
+      b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on));
+    });
+    $$('.tab-page', consoleBody).forEach(function (p) {
+      var on = p.dataset.tabPage === 'screen';
+      p.classList.toggle('tab-active', on); p.hidden = !on;
+    });
+    consoleBody.scrollTop = 0;
+  }
+
+  /* ---------- panels ---------- */
+  function setOpen(el, on) { el.classList.toggle('open', on); }
+  function openPanel(name) {
+    if (name === 'control') {
+      setOpen(recentsPanel, false); setOpen(drawerPanel, false);
+      setOpen(controlPanel, true); scrim.classList.add('show'); current = 'control';
+    } else if (name === 'recents') {
+      setOpen(controlPanel, false); setOpen(drawerPanel, false);
+      setOpen(recentsPanel, true); scrim.classList.add('show'); current = 'recents'; renderRecents();
+    } else if (name === 'drawer') {
+      setOpen(controlPanel, false); setOpen(recentsPanel, false);
+      setOpen(drawerPanel, true); scrim.classList.add('show'); current = 'drawer'; renderDrawer();
+    }
+    stage.classList.add('panel-open');
+  }
+  function closePanels() {
+    if (current === 'drawer') resetDrawerTransient();
+    [controlPanel, recentsPanel, drawerPanel].forEach(function (p) { p.classList.remove('open'); });
+    scrim.classList.remove('show');
+    controlPanel.style.transition = ''; controlPanel.style.transform = '';
+    scrim.style.opacity = '';
+    current = null;
+    stage.classList.remove('panel-open');
+    resetControlView();
+  }
+  scrim.addEventListener('click', function () {
+    if (current === 'control' && cpPage !== 0) { goPage(0); } else { closePanels(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      if (!recordSheet.hidden) { closeRecordSheet(); return; }
+      if (typeof screenPick !== 'undefined' && screenPick && !screenPick.hidden) { closeScreenPick(); return; }
+      if (current === 'control' && cpPage !== 0) { goPage(0); return; }
+      if (current) closePanels();
+      return;
+    }
+    if (current === 'recents') {
+      if (e.key === 'ArrowLeft') { selectRecents(recentsSel - 1); e.preventDefault(); return; }
+      if (e.key === 'ArrowRight') { selectRecents(recentsSel + 1); e.preventDefault(); return; }
+      if (e.key === 'Enter') { if (tasks[recentsSel]) switchToTask(tasks[recentsSel].id); return; }
+    }
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && current === 'control') {
+      if (e.target && e.target.closest && e.target.closest('input,textarea')) return;
+      if (cpPage === 0) {
+        if (e.key === 'ArrowLeft') { goPage(1); e.preventDefault(); }
+        else { goPage(2); e.preventDefault(); }
+      } else if (cpPage === 2) {
+        if (e.key === 'ArrowLeft') { goPage(0); e.preventDefault(); }
+      } else if (cpPage === 1) {
+        var idx = TABS.indexOf(cpTab);
+        if (e.key === 'ArrowRight') { if (idx < TABS.length - 1) { setTab(TABS[idx + 1], 1); e.preventDefault(); } }
+        else if (idx > 0) { setTab(TABS[idx - 1], -1); e.preventDefault(); }
+        else { goPage(0); e.preventDefault(); }
+      }
+    }
+  });
+
+  /* ---------- 控制栏横向滑动：主页面 ⇄ 全部控制 / 标签页切换 ---------- */
+  var sw = null, suppressClick = false, suppressTimer = 0;
+  controlPanel.addEventListener('click', function (e) {
+    if (!suppressClick) return;
+    suppressClick = false; clearTimeout(suppressTimer);
+    e.stopPropagation(); e.preventDefault();
+  }, true);
+  controlPanel.addEventListener('pointerdown', function (e) {
+    if (e.button > 0) return;
+    if (e.target.closest('input')) return;
+    sw = { id: e.pointerId, x: e.clientX, y: e.clientY, axis: null, page: cpPage, moved: false };
+  });
+  controlPanel.addEventListener('pointermove', function (e) {
+    if (!sw || e.pointerId !== sw.id) return;
+    var dx = (e.clientX - sw.x) / scale, dy = (e.clientY - sw.y) / scale;
+    if (!sw.axis) {
+      if (Math.abs(dx) > 16 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+        sw.axis = 'x'; sw.moved = true;
+        try { controlPanel.setPointerCapture(e.pointerId); } catch (_) {}
+        var act = $('.cp-page.page-active', controlPanel);
+        if (act) act.style.transition = 'none';
+      } else if (Math.abs(dy) > 18 && Math.abs(dy) > Math.abs(dx) * 1.25) {
+        sw.axis = 'y';
+      }
+    }
+    if (sw.axis === 'x') {
+      var active = $('.cp-page.page-active', controlPanel);
+      if (active) active.style.transform = 'translateX(' + (dx * 0.26) + 'px)';
+    }
+  });
+  function endSwipe(e) {
+    if (!sw || (e && e.pointerId !== sw.id)) return;
+    var s = sw; sw = null;
+    var active = $('.cp-page.page-active', controlPanel);
+    if (active) { active.style.transition = ''; active.style.transform = ''; }
+    if (s.axis !== 'x' || !s.moved || (e && e.type === 'pointercancel')) return;
+    var dx = ((e && typeof e.clientX === 'number' ? e.clientX : s.x) - s.x) / scale;
+    suppressClick = true;
+    clearTimeout(suppressTimer);
+    suppressTimer = setTimeout(function () { suppressClick = false; }, 90);
+    if (Math.abs(dx) < 72) return;
+    if (s.page === 0) {
+      if (dx < 0) goPage(1);
+      else goPage(2);
+    } else if (s.page === 2) {
+      if (dx < 0) goPage(0);
+    } else {
+      var idx = TABS.indexOf(cpTab);
+      if (dx < 0) { if (idx < TABS.length - 1) setTab(TABS[idx + 1], 1); }
+      else { if (idx > 0) setTab(TABS[idx - 1], -1); else goPage(0); }
+    }
+  }
+  controlPanel.addEventListener('pointerup', endSwipe);
+  controlPanel.addEventListener('pointercancel', endSwipe);
+
+  /* ---------- top pull-down (drag + click) ---------- */
+  var topDrag = null;
+  var suppressTopClick = false;
+  topBar.addEventListener('pointerdown', function (e) {
+    if (current || e.button > 0) return;
+    topBar.setPointerCapture(e.pointerId);
+    topDrag = { startY: e.clientY, moved: false, p: 0 };
+  });
+  topBar.addEventListener('pointermove', function (e) {
+    if (!topDrag) return;
+    var dy = Math.max(0, (e.clientY - topDrag.startY) / scale);
+    if (dy > 8) topDrag.moved = true;
+    if (!topDrag.moved) return;
+    var panelH = controlPanel.offsetHeight || 720;
+    var slop = 24;
+    var settle = Math.min(panelH, 960 * 0.78);
+    var p = Math.max(0, Math.min(1, (dy - slop) / (settle - slop)));
+    topDrag.p = p;
+    controlPanel.classList.add('open');
+    controlPanel.style.transition = 'none';
+    controlPanel.style.transform = 'translateY(' + ((p - 1) * panelH) + 'px)';
+    scrim.classList.add('show');
+    scrim.style.opacity = String(p);
+  });
+  function endTopDrag() {
+    if (!topDrag) return;
+    var d = topDrag; topDrag = null;
+    if (!d.moved) return;
+    suppressTopClick = true;
+    controlPanel.style.transition = '';
+    controlPanel.style.transform = '';
+    scrim.style.opacity = '';
+    if (d.p >= 0.30) { openPanel('control'); }
+    else { controlPanel.classList.remove('open'); scrim.classList.remove('show'); }
+  }
+  topBar.addEventListener('pointerup', endTopDrag);
+  topBar.addEventListener('pointercancel', endTopDrag);
+  topBar.addEventListener('click', function (e) {
+    if (suppressTopClick) { suppressTopClick = false; e.preventDefault(); return; }
+    if (!current) openPanel('control');
+  });
+
+  /* ---------- bottom swipe-up & hold ---------- */
+  var HOLD_MS = 380;
+  var hold = null;
+  bottomBar.addEventListener('pointerdown', function (e) {
+    if (current || e.button > 0) return;
+    bottomBar.setPointerCapture(e.pointerId);
+    bottomBar.classList.add('charging');
+    var start = performance.now();
+    hold = { fired: false, raf: 0 };
+    var tick = function () {
+      if (!hold) return;
+      var t = Math.min(1, (performance.now() - start) / HOLD_MS);
+      bottomCharge.style.setProperty('--charge', t.toFixed(3));
+      if (t >= 1) {
+        hold.fired = true; hold.raf = 0;
+        bottomBar.classList.add('fired');
+        if (navigator.vibrate) { try { navigator.vibrate(18); } catch (_) {} }
+        setTimeout(function () {
+          if (!hold) return;
+          hold = null;
+          bottomBar.classList.remove('charging', 'fired');
+          bottomCharge.style.setProperty('--charge', '0');
+          openPanel('recents');
+        }, 110);
+        return;
+      }
+      hold.raf = requestAnimationFrame(tick);
+    };
+    hold.raf = requestAnimationFrame(tick);
+  });
+  function cancelHold() {
+    if (!hold || hold.fired) return;
+    cancelAnimationFrame(hold.raf);
+    bottomBar.classList.remove('charging', 'fired');
+    bottomCharge.style.setProperty('--charge', '0');
+    hold = null;
+    showToast('已取消：提前松手');
+  }
+  bottomBar.addEventListener('pointerup', cancelHold);
+  bottomBar.addEventListener('pointercancel', cancelHold);
+  bottomBar.addEventListener('click', function (e) { if (e.detail === 0) openPanel('recents'); });
+
+  /* ---------- tiles ---------- */
+  var toggles = {
+    wifi: { on: true, onSub: '已连接 Duo-5G', offSub: '已关闭' },
+    bt: { on: true, onSub: '已连接 手柄', offSub: '已关闭' },
+    dnd: { on: false, onSub: '已开启', offSub: '已关闭' },
+    airplane: { on: false, onSub: '已开启', offSub: '已关闭' },
+    rotate: { on: true, onSub: '自动旋转', offSub: '已锁定' },
+    silent: { on: false, onSub: '静音', offSub: '响铃' }
+  };
+  var cycles = {
+    perf: ['标准', '性能', '高性能'],
+    fan: ['智能', '安静', '强冷', '关闭'],
+    refresh: ['120 Hz', '60 Hz'],
+    focus: ['自动', '锁上屏', '锁下屏'],
+    audio: ['自动', '扬声器', '蓝牙耳机']
+  };
+  var initialTiles = {};
+  $$('.tile').forEach(function (btn) {
+    initialTiles[btn.dataset.tile] = {
+      sub: $('.tile-sub', btn).textContent,
+      on: btn.classList.contains('on'),
+      pressed: btn.getAttribute('aria-pressed')
+    };
+    btn.addEventListener('click', function () {
+      var key = btn.dataset.tile;
+      var sub = $('.tile-sub', btn);
+      var name = $('.tile-name', btn).textContent;
+      if (key === 'console') { goPage(1); return; }
+      if (key === 'screenshot') { showToast('已截屏 · 保存到相册（演示）'); pulse(btn); return; }
+      if (key === 'record') { openRecordSheet(); return; }
+      if (key === 'color') { goPage(1); setTab('display'); return; }
+      if (key === 'memory') {
+        var wasClean = memoryCleaned;
+        if (!memoryCleaned) setMemoryDemo(true);
+        syncHud(); pulse(btn);
+        showToast(wasClean ? '内存已清理 · 可用 4.1 GB（演示）' : '已清理 1.2 GB · 可用 4.1 GB（演示）');
+        return;
+      }
+      if (toggles[key]) {
+        var t = toggles[key]; t.on = !t.on;
+        btn.classList.toggle('on', t.on);
+        btn.setAttribute('aria-pressed', String(t.on));
+        sub.textContent = t.on ? t.onSub : t.offSub;
+        syncHud();
+        showToast(name + ' · ' + sub.textContent);
+        return;
+      }
+      if (cycles[key]) {
+        var arr = cycles[key];
+        var next = arr[(arr.indexOf(sub.textContent) + 1) % arr.length];
+        sub.textContent = next;
+        syncHud();
+        showToast(name + ' · ' + next);
+      }
+    });
+  });
+  function pulse(btn) { btn.classList.remove('pulse'); void btn.offsetWidth; btn.classList.add('pulse'); }
+  function syncHud() {
+    function sub(k) { var el = $('.tile[data-tile="' + k + '"] .tile-sub'); return el ? el.textContent : ''; }
+    var m = sub('perf');
+    var mEl = $('#hudMode'); if (mEl) mEl.textContent = m;
+    var bars = $('#hudModeBars');
+    if (bars) { var idx = ['标准', '性能', '高性能'].indexOf(m); $$('i', bars).forEach(function (b, i) { b.classList.toggle('on', i <= idx); }); }
+    var f = $('#hudFan'); if (f) f.textContent = sub('fan');
+    var r = $('#hudRefresh'); if (r) r.textContent = sub('refresh');
+    var fo = $('#hudFocus'); if (fo) fo.textContent = sub('focus');
+    var au = $('#hudAudio'); if (au) au.textContent = sub('audio');
+    var hm = $('#hudMem'); if (hm) hm.textContent = sub('memory').replace('可用 ', '');
+    var fr = $$('.fader-card input[type=range]');
+    if (fr[0]) { var hb = $('#hudBright'); if (hb) hb.textContent = fr[0].value + '%'; }
+    if (fr[1]) { var hv = $('#hudVol'); if (hv) hv.textContent = fr[1].value + '%'; }
+    syncTopbar();
+  }
+  function syncTopbar() {
+    var map = {
+      wifi: !!$('.tile[data-tile="wifi"].on'),
+      bt: !!$('.tile[data-tile="bt"].on'),
+      dnd: !!$('.tile[data-tile="dnd"].on')
+    };
+    var titles = {
+      wifi: ['Wi‑Fi 已连接', 'Wi‑Fi 已关闭'],
+      bt: ['蓝牙已开启', '蓝牙已关闭'],
+      dnd: ['勿扰已开启', '勿扰关闭']
+    };
+    $$('.tb-chip[data-status]').forEach(function (chip) {
+      var k = chip.dataset.status; if (!(k in map)) return;
+      var on = map[k];
+      chip.classList.toggle('dim', !on);
+      var led = chip.querySelector('.led'); if (led) led.classList.toggle('on', on);
+      chip.title = titles[k][on ? 0 : 1];
+    });
+  }
+  var memoryCleaned = false;
+  function setMemoryDemo(cleaned) {
+    memoryCleaned = !!cleaned;
+    var gb = cleaned ? '4.1' : '3.4';
+    var segs = cleaned ? 7 : 6;
+    var pct = cleaned ? 74 : 62;
+    var tileSub = $('.tile[data-tile="memory"] .tile-sub'); if (tileSub) tileSub.textContent = '可用 ' + gb + ' GB';
+    var hm = $('#hudMem'); if (hm) hm.textContent = gb + ' GB';
+    var mn = $('#memNum'); if (mn) mn.innerHTML = gb + '<small>GB</small>';
+    var mf = $('#memBarFill'); if (mf) mf.style.width = pct + '%';
+    var bars = $$('#hudMemBar i'); bars.forEach(function (b, i) { b.classList.toggle('on', i < segs); });
+  }
+  function syncGlobalSat() {
+    var su = $('input[aria-label="上屏饱和度"]'), sl = $('input[aria-label="下屏饱和度"]');
+    var el = $('#globalSat'); if (!su || !sl || !el) return;
+    el.textContent = '近似值 ' + Math.round((Number(su.value) + Number(sl.value)) / 2) + '%';
+  }
+
+  /* ---------- 显示设置：恢复默认 / 本机保存 ---------- */
+  var DISPLAY_KEY = 'dg-display-v1';
+  function saveDisplaySettings() {
+    try {
+      var vals = $$('#groupColor input[type=range]').map(function (i) { return Number(i.value); });
+      localStorage.setItem(DISPLAY_KEY, JSON.stringify(vals));
+    } catch (_) {}
+  }
+  function loadDisplaySettings() {
+    try {
+      var raw = localStorage.getItem(DISPLAY_KEY); if (!raw) return;
+      var vals = JSON.parse(raw); if (!Array.isArray(vals)) return;
+      $$('#groupColor input[type=range]').forEach(function (inp, i) {
+        var v = vals[i];
+        if (typeof v === 'number' && v >= Number(inp.min) && v <= Number(inp.max)) { inp.value = v; syncRange(inp); }
+      });
+    } catch (_) {}
+  }
+  function resetDisplaySettings(silent) {
+    $$('#groupColor input[type=range]').forEach(function (inp) {
+      if (inp.dataset.default != null) { inp.value = inp.dataset.default; syncRange(inp); }
+    });
+    syncGlobalSat();
+    saveDisplaySettings();
+    if (!silent) showToast('显示设置已恢复默认（演示）');
+  }
+
+  /* ---------- sliders ---------- */
+  function syncRange(inp) {
+    var min = Number(inp.min), max = Number(inp.max), v = Number(inp.value);
+    inp.style.setProperty('--fill', (((v - min) / (max - min)) * 100) + '%');
+    var row = inp.closest('.slider-row');
+    var out = row ? row.querySelector('output') : null;
+    if (out) out.textContent = v + (inp.dataset.unit || '');
+  }
+  $$('input[type=range]').forEach(function (inp) {
+    inp.addEventListener('input', function () {
+      syncRange(inp); syncHud(); syncGlobalSat();
+      if (inp.closest('#groupColor')) saveDisplaySettings();
+    });
+    syncRange(inp);
+  });
+
+  /* ---------- segmented controls ---------- */
+  $$('.segmented').forEach(function (group) {
+    group.addEventListener('click', function (e) {
+      var btn = e.target.closest('button');
+      if (!btn || !group.contains(btn)) return;
+      $$('button', group).forEach(function (b) { b.classList.toggle('on', b === btn); });
+      var seg = group.dataset.seg;
+      var val = btn.textContent.trim();
+      if (seg === 'sort') { drawerSort = btn.dataset.value; renderDrawer(); return; }
+      if (group.closest('.sheet')) return;
+      var segTile = { perf: 'perf', fan: 'fan', refresh: 'refresh', focus: 'focus', audio: 'audio' };
+      if (segTile[seg]) {
+        var tileSub = $('.tile[data-tile="' + segTile[seg] + '"] .tile-sub');
+        if (tileSub) tileSub.textContent = val;
+        syncHud();
+      }
+      if (seg === 'screenmode' || seg === 'perf' || seg === 'fan' || seg === 'refresh' || seg === 'focus' || seg === 'audio') {
+        showToast(val + ' 已应用（演示）');
+      }
+    });
+  });
+  $$('.console-tabs button', controlPanel).forEach(function (b) {
+    b.addEventListener('click', function () { setTab(b.dataset.tab); });
+  });
+
+  /* ---------- switches ---------- */
+  $$('[data-switch]').forEach(function (hit) {
+    hit.addEventListener('click', function () {
+      var on = hit.getAttribute('aria-pressed') !== 'true';
+      hit.setAttribute('aria-pressed', String(on));
+      hit.querySelector('.switch').classList.toggle('on', on);
+    });
+  });
+
+  /* ---------- footer / console buttons ---------- */
+  $('#openConsole').addEventListener('click', function () { window.location.href = 'DuoGlide-实用工具.html'; });
+  $('#controlClose').addEventListener('click', closePanels);
+  $('#panelCloseBtn').addEventListener('click', closePanels);
+  $('#openSettings').addEventListener('click', function () { window.location.href = 'DuoGlide-设置与引导.html'; });
+  $('#cleanMemory').addEventListener('click', function () {
+    pulse($('#cleanMemory'));
+    if (memoryCleaned) { showToast('内存已清理 · 剩余内存 4.1 GB（演示）'); return; }
+    setMemoryDemo(true);
+    showToast('已清理 1.2 GB · 剩余内存 4.1 GB（演示）');
+  });
+  $('#consoleRecord').addEventListener('click', openRecordSheet);
+  $('#resetDisplay').addEventListener('click', function () { resetDisplaySettings(false); });
+  $('#consoleRecents').addEventListener('click', function () { closePanels(); openPanel('recents'); });
+
+  /* ---------- 通知列表（控制栏主页面右滑进入） ---------- */
+  function initialNotifs() {
+    return [
+      { id: 'n1', app: '聊天', icon: 'i-chat', tint: '#3CCB7F', time: '18:38', title: '小星', body: '今晚开黑？好，八点见，记得带充电器。' },
+      { id: 'n2', app: '系统更新', icon: 'i-refresh', tint: '#9AA3B2', time: '18:12', title: '安全补丁已就绪', body: 'RPDuo 12 月安全更新已下载，点击重启并安装（演示）。' },
+      { id: 'n3', app: '下载', icon: 'i-files', tint: '#5B8DEF', time: '17:56', title: '星港漫游 · 第三章 攻略.pdf', body: '下载完成 · 2.4 MB · 点击打开' },
+      { id: 'n4', app: '音乐', icon: 'i-music', tint: '#FF8A5C', time: '17:30', title: '夜航 — Duo Sessions', body: '正在播放 · 点击继续收听' }
+    ];
+  }
+  var notifs = initialNotifs();
+  var notifsGranted = true;
+  function renderNotifs() {
+    var list = $('#notifList'), empty = $('#notifsEmpty'), perm = $('#notifsPerm');
+    $('#notifsCount').textContent = notifsGranted ? (notifs.length + ' 条') : '未授权';
+    $('#clearNotifs').disabled = !notifsGranted || !notifs.length;
+    if (!notifsGranted) { list.innerHTML = ''; list.hidden = true; empty.hidden = true; perm.hidden = false; return; }
+    perm.hidden = true;
+    if (!notifs.length) { list.innerHTML = ''; list.hidden = true; empty.hidden = false; return; }
+    list.hidden = false; empty.hidden = true;
+    list.innerHTML = notifs.map(function (n) {
+      return '<article class="notif-card" data-notif="' + n.id + '">' +
+        '<span class="notif-ic" style="--tint:' + n.tint + '">' + svgIcon(n.icon) + '</span>' +
+        '<div class="notif-main">' +
+          '<div class="notif-top"><span class="notif-app">' + n.app + '</span><span class="notif-time">' + n.time + '</span></div>' +
+          '<div class="notif-title">' + n.title + '</div>' +
+          '<div class="notif-body">' + n.body + '</div>' +
+        '</div>' +
+        '<button class="notif-dismiss" type="button" data-dismiss-notif="' + n.id + '" aria-label="清除 ' + n.app + ' 通知">' + svgIcon('i-close') + '</button>' +
+      '</article>';
+    }).join('');
+  }
+  $('#notifList').addEventListener('click', function (e) {
+    var dis = e.target.closest('[data-dismiss-notif]');
+    if (dis) {
+      notifs = notifs.filter(function (x) { return x.id !== dis.dataset.dismissNotif; });
+      renderNotifs();
+      showToast('已清除通知');
+      return;
+    }
+    var card = e.target.closest('[data-notif]');
+    if (card) {
+      var n = notifs.find(function (x) { return x.id === card.dataset.notif; });
+      if (!n) return;
+      notifs = notifs.filter(function (x) { return x.id !== n.id; });
+      renderNotifs();
+      showToast('已打开 ' + n.app + ' · 通知已清除（演示）');
+    }
+  });
+  $('#clearNotifs').addEventListener('click', function () {
+    if (!notifs.length) return;
+    notifs = [];
+    renderNotifs();
+    showToast('已清除全部通知（演示）');
+  });
+  $('#notifsGrant').addEventListener('click', function () {
+    notifsGranted = true;
+    notifs = initialNotifs();
+    renderNotifs();
+    showToast('已授予通知使用权（演示）');
+  });
+
+  /* ---------- 媒体控制器（控制栏主页面） ---------- */
+  var tracks = [
+    { title: '夜航', artist: 'Duo Sessions', dur: 222, tint: '#FF8A5C' },
+    { title: '纸飞机', artist: '林间电台', dur: 245, tint: '#5B8DEF' },
+    { title: '雨停之后', artist: 'Lo-Fi 室', dur: 178, tint: '#3CCB7F' }
+  ];
+  var media = { idx: 0, pos: 84, playing: false, timer: null };
+  var mediaEmpty = false;
+  function fmtTime(s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function syncMedia() {
+    var card = $('#mediaCard');
+    card.classList.toggle('empty', mediaEmpty);
+    if (mediaEmpty) {
+      $('#mediaTitle').textContent = '暂无播放';
+      $('#mediaArtist').textContent = '未检测到媒体会话';
+      $('#mediaArt').style.setProperty('--tint', '#D8CEBB');
+      $('#mediaTime').textContent = '--:-- / --:--';
+      $('#mediaFill').style.width = '0%';
+      var pr0 = $('#mediaProgress');
+      pr0.setAttribute('aria-valuemax', '0'); pr0.setAttribute('aria-valuenow', '0'); pr0.setAttribute('aria-label', '暂无播放进度');
+      var btn0 = $('#mediaPlay');
+      btn0.classList.remove('playing'); btn0.setAttribute('aria-pressed', 'false');
+      return;
+    }
+    var t = tracks[media.idx];
+    $('#mediaTitle').textContent = t.title;
+    $('#mediaArtist').textContent = t.artist;
+    $('#mediaArt').style.setProperty('--tint', t.tint);
+    $('#mediaTime').textContent = fmtTime(media.pos) + ' / ' + fmtTime(t.dur);
+    $('#mediaFill').style.width = Math.max(0, Math.min(100, media.pos / t.dur * 100)) + '%';
+    var pr = $('#mediaProgress');
+    pr.setAttribute('aria-valuemax', String(t.dur));
+    pr.setAttribute('aria-valuenow', String(media.pos));
+    pr.setAttribute('aria-label', '播放进度 ' + fmtTime(media.pos) + ' / ' + fmtTime(t.dur));
+    var btn = $('#mediaPlay');
+    btn.classList.toggle('playing', media.playing);
+    btn.setAttribute('aria-pressed', String(media.playing));
+    btn.setAttribute('aria-label', media.playing ? '暂停' : '播放');
+  }
+  function syncMediaTimer() {
+    clearInterval(media.timer); media.timer = null;
+    if (!media.playing) return;
+    media.timer = setInterval(function () {
+      var t = tracks[media.idx];
+      media.pos += 1;
+      if (media.pos >= t.dur) {
+        media.idx = (media.idx + 1) % tracks.length; media.pos = 0;
+        showToast('正在播放 · ' + tracks[media.idx].title + '（演示）');
+      }
+      syncMedia();
+    }, 1000);
+  }
+  $('#mediaPlay').addEventListener('click', function () {
+    media.playing = !media.playing; syncMedia(); syncMediaTimer();
+    showToast((media.playing ? '播放 · ' : '已暂停 · ') + tracks[media.idx].title);
+  });
+  $('#mediaPrev').addEventListener('click', function () {
+    media.idx = (media.idx - 1 + tracks.length) % tracks.length; media.pos = 0; syncMedia();
+    if (media.playing) syncMediaTimer();
+    showToast('上一首 · ' + tracks[media.idx].title);
+  });
+  $('#mediaNext').addEventListener('click', function () {
+    media.idx = (media.idx + 1) % tracks.length; media.pos = 0; syncMedia();
+    if (media.playing) syncMediaTimer();
+    showToast('下一首 · ' + tracks[media.idx].title);
+  });
+  var mediaSeeking = false;
+  function seekMediaFromEvent(e) {
+    if (mediaEmpty) return;
+    var dur = tracks[media.idx].dur;
+    var r = $('#mediaProgress').getBoundingClientRect();
+    var ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    media.pos = Math.round(ratio * dur);
+    syncMedia();
+  }
+  var mp = $('#mediaProgress');
+  mp.addEventListener('pointerdown', function (e) {
+    if (mediaEmpty) return;
+    mediaSeeking = true;
+    try { mp.setPointerCapture(e.pointerId); } catch (_) {}
+    seekMediaFromEvent(e);
+  });
+  mp.addEventListener('pointermove', function (e) { if (mediaSeeking) seekMediaFromEvent(e); });
+  function endMediaSeek() {
+    if (!mediaSeeking) return;
+    mediaSeeking = false;
+    syncMediaTimer();
+  }
+  mp.addEventListener('pointerup', endMediaSeek);
+  mp.addEventListener('pointercancel', endMediaSeek);
+  syncMedia();
+  renderNotifs();
+
+  /* ---------- recents（原生风格截图卡片 + 居中放大轮播） ---------- */
+  function initialTasks() {
+    return [
+      { id: 't1', app: '浏览器', icon: 'i-browser', tint: '#5B8DEF', screen: '上屏', shot: 'browser' },
+      { id: 't2', app: '聊天', icon: 'i-chat', tint: '#3CCB7F', screen: '下屏', shot: 'chat' },
+      { id: 't3', app: '音乐', icon: 'i-music', tint: '#FF8A5C', screen: '下屏', shot: 'music' },
+      { id: 't4', app: '相册', icon: 'i-photos', tint: '#F06AA8', screen: '上屏', shot: 'photos' },
+      { id: 't5', app: '设置', icon: 'i-gear', tint: '#9AA3B2', screen: '上屏', shot: 'settings' }
+    ];
+  }
+  var tasks = initialTasks();
+  var recentsSel = 0;
+  function svgIcon(id) { return '<svg class="ic" aria-hidden="true"><use href="#' + id + '"/></svg>'; }
+
+  function shotHtml(kind) {
+    if (kind === 'browser') {
+      return '<div class="shot shot-browser" aria-hidden="true">' +
+        '<div class="s-chrome"><i></i><i></i><i></i><span class="s-url">guide.example / 星港漫游</span></div>' +
+        '<div class="s-page"><div class="s-hero"><b>星港漫游 · 第三章</b><span>全收集攻略 · 地图与 Boss 打法</span></div>' +
+        '<div class="s-h">Boss 打法与隐藏支线</div>' +
+        '<div class="s-line w92"></div><div class="s-line w84"></div><div class="s-line w76"></div>' +
+        '<div class="s-line w92"></div><div class="s-line w64"></div></div></div>';
+    }
+    if (kind === 'chat') {
+      return '<div class="shot shot-chat" aria-hidden="true">' +
+        '<div class="s-chat-top"><span class="s-ava"></span><b>聊天 · 小星</b></div>' +
+        '<div class="s-msgs"><span class="msg left">今晚开黑？</span><span class="msg right">好，八点见</span><span class="msg left">星港第三关走起</span><span class="msg right">已到位</span></div>' +
+        '<div class="s-input"><span></span><i></i></div></div>';
+    }
+    if (kind === 'music') {
+      return '<div class="shot shot-music" aria-hidden="true">' +
+        '<div class="s-art">' + svgIcon('i-music') + '</div>' +
+        '<b class="s-song">夜航</b><span class="s-artist">Duo Sessions</span>' +
+        '<div class="s-prog"><i></i></div>' +
+        '<div class="s-ctrl"><span>' + svgIcon('i-back') + '</span><span class="big">' + svgIcon('i-play') + '</span><span>' + svgIcon('i-back') + '</span></div></div>';
+    }
+    if (kind === 'photos') {
+      return '<div class="shot shot-photos" aria-hidden="true">' +
+        '<div class="s-photo-head"><b>相册</b><span>最近 · 24 张</span></div>' +
+        '<div class="s-grid"><i style="--c1:#9DBBFF;--c2:#5B8DEF"></i><i style="--c1:#FFE08A;--c2:#F2A65A"></i><i style="--c1:#FFB3C9;--c2:#F06AA8"></i><i style="--c1:#A7E8B8;--c2:#3CCB7F"></i><i style="--c1:#C9B8FF;--c2:#8C6BFF"></i><i style="--c1:#A6E4F0;--c2:#5BB7D6"></i></div></div>';
+    }
+    return '<div class="shot shot-settings" aria-hidden="true">' +
+      '<div class="s-set-head">设置</div>' +
+      '<div class="s-list">' +
+        '<div class="s-item"><span class="s-ico">' + svgIcon('i-wifi') + '</span><span class="s-txt"><b>Wi‑Fi</b><em>Duo-5G · 已连接</em></span><i class="s-tog on"></i></div>' +
+        '<div class="s-item"><span class="s-ico">' + svgIcon('i-bt') + '</span><span class="s-txt"><b>蓝牙</b><em>手柄 · 已连接</em></span><i class="s-tog on"></i></div>' +
+        '<div class="s-item"><span class="s-ico">' + svgIcon('i-moon') + '</span><span class="s-txt"><b>勿扰模式</b><em>关闭</em></span><i class="s-tog"></i></div>' +
+        '<div class="s-item"><span class="s-ico">' + svgIcon('i-rotate') + '</span><span class="s-txt"><b>自动旋转</b><em>已开启</em></span><i class="s-tog on"></i></div>' +
+      '</div></div>';
+  }
+
+  function renderDock() {
+    var wrap = $('#dockApps'); if (!wrap) return;
+    var list = apps.slice().sort(function (a, b) { return b.recent - a.recent; }).slice(0, 7);
+    wrap.innerHTML = list.map(function (a) {
+      var running = tasks.some(function (t) { return t.app === a.name; });
+      return '<button class="dock-app" type="button" data-dock-app="' + a.name + '" style="--tint:' + a.tint + '" aria-label="打开 ' + a.name + '" title="' + a.name + '">' + svgIcon(a.icon) + (running ? '<i class="dock-running"></i>' : '') + '</button>';
+    }).join('');
+  }
+  function renderRecents() {
+    renderDock();
+    var deck = $('#recentsDeck');
+    var empty = $('#recentsEmpty');
+    var stageEl = $('#recentsStage');
+    var foot = $('#recentsFoot');
+    if (recentsSel > tasks.length - 1) recentsSel = Math.max(0, tasks.length - 1);
+    $('#recentsCount').textContent = tasks.length ? (tasks.length + ' 个任务 · 左右滑动选择，中间放大') : '0 个任务';
+    if (!tasks.length) {
+      deck.innerHTML = ''; stageEl.hidden = true; foot.hidden = true; empty.hidden = false; return;
+    }
+    stageEl.hidden = false; foot.hidden = false; empty.hidden = true;
+    deck.innerHTML = tasks.map(function (t, i) {
+      var other = t.screen === '上屏' ? '下屏' : '上屏';
+      return '<article class="task-card" data-id="' + t.id + '" data-index="' + i + '" style="--tint:' + t.tint + '">' +
+        '<span class="pick-flag" aria-hidden="true">当前选中</span>' +
+        shotHtml(t.shot) +
+        '<div class="task-info">' +
+          '<span class="app-ic">' + svgIcon(t.icon) + '</span>' +
+          '<span class="task-info-text"><span class="task-name">' + t.app + '</span><span class="task-meta">' + t.screen + ' · 前台任务</span></span>' +
+          '<span class="screen-badge">' + t.screen + '</span>' +
+        '</div>' +
+        '<div class="task-actions">' +
+          '<button class="btn primary small" type="button" data-open-task="' + t.id + '">打开</button>' +
+          '<button class="btn ghost small" type="button" data-move-task="' + t.id + '">' + svgIcon('i-move') + '移到' + other + '</button>' +
+          '<button class="btn ghost small icon-only" type="button" data-close-task="' + t.id + '" aria-label="关闭 ' + t.app + '">' + svgIcon('i-close') + '</button>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+    $('#recentsDots').innerHTML = tasks.map(function (t, i) {
+      return '<button class="deck-dot' + (i === recentsSel ? ' on' : '') + '" type="button" data-dot="' + i + '" role="tab" aria-selected="' + (i === recentsSel) + '" aria-label="选择 ' + t.app + '"></button>';
+    }).join('');
+    layoutRecents();
+  }
+
+  function layoutRecents() {
+    var cards = $$('.task-card', $('#recentsDeck'));
+    cards.forEach(function (c, i) {
+      var d = i - recentsSel;
+      var ad = Math.abs(d), sign = d < 0 ? -1 : 1;
+      var k = Math.min(ad, 3);
+      var cx = [0, 398, 690, 950][k] * sign;
+      var sc = [1, 0.8, 0.62, 0.52][k];
+      var cy = [-4, 22, 44, 60][k];
+      var op = [1, 0.74, 0.32, 0][k];
+      c.style.setProperty('--cx', cx + 'px');
+      c.style.setProperty('--s', String(sc));
+      c.style.setProperty('--cy', cy + 'px');
+      c.style.setProperty('--o', String(op));
+      c.style.setProperty('--z', String(30 - ad));
+      c.style.visibility = ad <= 1 ? 'visible' : 'hidden';
+      c.classList.toggle('is-active', d === 0);
+      c.setAttribute('aria-hidden', d === 0 ? 'false' : 'true');
+      c.setAttribute('aria-label', (d === 0 ? '当前选中：' : '选择：') + (tasks[i] ? tasks[i].app : ''));
+    });
+    $$('.deck-dot', $('#recentsDots')).forEach(function (b, i) {
+      var on = i === recentsSel;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    var prev = $('#recentsPrev'), next = $('#recentsNext');
+    if (prev) prev.disabled = recentsSel <= 0;
+    if (next) next.disabled = recentsSel >= tasks.length - 1;
+  }
+
+  function selectRecents(i) {
+    if (!tasks.length) return;
+    i = Math.max(0, Math.min(tasks.length - 1, i));
+    if (i === recentsSel) return;
+    recentsSel = i;
+    layoutRecents();
+  }
+
+  function switchToTask(id) {
+    var t = tasks.find(function (x) { return x.id === id; });
+    if (!t) return;
+    closePanels();
+    showToast('已切换到 ' + t.app + '（' + t.screen + '）');
+  }
+
+  var recentsDragState = null, suppressRecentsClick = false, suppressRecentsTimer = 0;
+  $('#recentsStage').addEventListener('pointerdown', function (e) {
+    if (e.button > 0) return;
+    if (e.target.closest('button')) return;
+    recentsDragState = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, axis: null };
+  });
+  $('#recentsStage').addEventListener('pointermove', function (e) {
+    if (!recentsDragState || e.pointerId !== recentsDragState.id) return;
+    var dx = (e.clientX - recentsDragState.x) / scale, dy = (e.clientY - recentsDragState.y) / scale;
+    if (!recentsDragState.axis) {
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        recentsDragState.axis = 'x';
+        try { $('#recentsStage').setPointerCapture(e.pointerId); } catch (_) {}
+        $('#recentsDeck').classList.add('dragging');
+        $('#recentsStage').classList.add('dragging');
+      } else if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+        recentsDragState.axis = 'y';
+      }
+    }
+    if (recentsDragState.axis === 'x') {
+      recentsDragState.dx = dx;
+      $('#recentsDeck').style.setProperty('--drag', (dx * 0.58) + 'px');
+    }
+  });
+  function endRecentsDrag(e) {
+    if (!recentsDragState || (e && e.pointerId !== recentsDragState.id)) return;
+    var d = recentsDragState; recentsDragState = null;
+    $('#recentsDeck').classList.remove('dragging');
+    $('#recentsStage').classList.remove('dragging');
+    $('#recentsDeck').style.setProperty('--drag', '0px');
+    if (d.axis !== 'x' || (e && e.type === 'pointercancel')) return;
+    suppressRecentsClick = true;
+    clearTimeout(suppressRecentsTimer);
+    suppressRecentsTimer = setTimeout(function () { suppressRecentsClick = false; }, 90);
+    if (Math.abs(d.dx) > 56) selectRecents(recentsSel + (d.dx < 0 ? 1 : -1));
+  }
+  $('#recentsStage').addEventListener('pointerup', endRecentsDrag);
+  $('#recentsStage').addEventListener('pointercancel', endRecentsDrag);
+
+  $('#recentsStage').addEventListener('click', function (e) {
+    if (suppressRecentsClick) { suppressRecentsClick = false; clearTimeout(suppressRecentsTimer); return; }
+    var open = e.target.closest('[data-open-task]');
+    if (open) { switchToTask(open.dataset.openTask); return; }
+    var mv = e.target.closest('[data-move-task]');
+    if (mv) {
+      var t2 = tasks.find(function (x) { return x.id === mv.dataset.moveTask; });
+      if (t2) { t2.screen = t2.screen === '上屏' ? '下屏' : '上屏'; renderRecents(); showToast('已将 ' + t2.app + ' 移到' + t2.screen + '（演示）'); }
+      return;
+    }
+    var cl = e.target.closest('[data-close-task]');
+    if (cl) {
+      var id = cl.dataset.closeTask;
+      var idx = tasks.findIndex(function (x) { return x.id === id; });
+      var card = cl.closest('.task-card');
+      if (card) card.style.opacity = '0';
+      setTimeout(function () {
+        tasks = tasks.filter(function (x) { return x.id !== id; });
+        if (idx >= 0 && idx < recentsSel) recentsSel -= 1;
+        if (recentsSel > tasks.length - 1) recentsSel = Math.max(0, tasks.length - 1);
+        renderRecents();
+        showToast('已关闭任务（演示）');
+      }, 170);
+      return;
+    }
+    var cardEl = e.target.closest('.task-card');
+    if (cardEl) {
+      var i = Number(cardEl.dataset.index);
+      if (i !== recentsSel) { selectRecents(i); return; }
+      if (tasks[i]) switchToTask(tasks[i].id);
+    }
+  });
+  $('#recentsPrev').addEventListener('click', function () { selectRecents(recentsSel - 1); });
+  $('#recentsNext').addEventListener('click', function () { selectRecents(recentsSel + 1); });
+  $('#recentsDots').addEventListener('click', function (e) {
+    var d = e.target.closest('[data-dot]');
+    if (d) selectRecents(Number(d.dataset.dot));
+  });
+  $('#closeAllTasks').addEventListener('click', function () {
+    if (!tasks.length) { showToast('没有可关闭的任务'); return; }
+    tasks = []; recentsSel = 0; renderRecents(); showToast('已关闭全部任务（演示）');
+  });
+  var drawerReturn = '';
+  $('#recentsClose').addEventListener('click', closePanels);
+  $('#recentsHome').addEventListener('click', function () { closePanels(); showToast('已回到桌面（演示）'); });
+  $('#openDrawerRecents').addEventListener('click', function () { drawerReturn = 'recents'; openPanel('drawer'); });
+  $('#dockDrawer').addEventListener('click', function () { drawerReturn = 'recents'; openPanel('drawer'); });
+  $('#dockApps').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-dock-app]'); if (!btn) return;
+    var a = apps.find(function (x) { return x.name === btn.dataset.dockApp; }); if (!a) return;
+    var max = Math.max.apply(null, apps.map(function (x) { return x.recent; })); a.recent = max + 1;
+    var idx = tasks.findIndex(function (t) { return t.app === a.name; });
+    if (idx >= 0) {
+      recentsSel = idx;
+      renderRecents();
+      showToast('已定位到 ' + a.name + ' · ' + tasks[idx].screen);
+    } else {
+      drawerReturn = '';
+      closePanels();
+      showToast('已打开 ' + a.name + '（演示）');
+    }
+  });
+
+  /* ---------- app drawer ---------- */
+  function initialApps() {
+    return [
+      { name: '浏览器', icon: 'i-browser', tint: '#5B8DEF', screen: '上屏', recent: 5 },
+      { name: '聊天', icon: 'i-chat', tint: '#3CCB7F', screen: '下屏', recent: 4 },
+      { name: '音乐', icon: 'i-music', tint: '#FF8A5C', screen: '下屏', recent: 3 },
+      { name: '相册', icon: 'i-photos', tint: '#F06AA8', screen: '上屏', recent: 2 },
+      { name: '设置', icon: 'i-gear', tint: '#9AA3B2', screen: '上屏', recent: 1 },
+      { name: '计算器', icon: 'i-calc', tint: '#F2C94C', screen: '上屏', recent: 0 },
+      { name: '记事本', icon: 'i-notes', tint: '#F2A65A', screen: '下屏', recent: 0 },
+      { name: '时钟', icon: 'i-clock', tint: '#7C8CFF', screen: '上屏', recent: 0 },
+      { name: '相机', icon: 'i-camera', tint: '#6BCBEF', screen: '下屏', recent: 0 },
+      { name: '文件', icon: 'i-files', tint: '#B58CFF', screen: '上屏', recent: 0 },
+      { name: '天气', icon: 'i-weather', tint: '#5ED1C8', screen: '下屏', recent: 0 },
+      { name: '地图', icon: 'i-map', tint: '#7AD38B', screen: '上屏', recent: 0 },
+      { name: '视频', icon: 'i-play', tint: '#F2707A', screen: '下屏', recent: 0 },
+      { name: '游戏中心', icon: 'i-bolt', tint: '#FFB454', screen: '上屏', recent: 0 },
+      { name: '录音机', icon: 'i-audio', tint: '#8C9BFF', screen: '下屏', recent: 0 },
+      { name: '邮件', icon: 'i-notes', tint: '#64B5F6', screen: '上屏', recent: 0 },
+      { name: '日历', icon: 'i-clock', tint: '#EF6C6C', screen: '上屏', recent: 0 },
+      { name: '联系人', icon: 'i-focus', tint: '#7BC67B', screen: '下屏', recent: 0 },
+      { name: '终端', icon: 'i-chip', tint: '#5F6B7A', screen: '上屏', recent: 0 },
+      { name: '应用商店', icon: 'i-grid', tint: '#FF9F43', screen: '下屏', recent: 0 },
+      { name: '系统更新', icon: 'i-refresh', tint: '#59C3C3', screen: '上屏', recent: 0 },
+      { name: '手电筒', icon: 'i-sun', tint: '#FFD166', screen: '下屏', recent: 0 },
+      { name: '指南针', icon: 'i-map', tint: '#4DB6AC', screen: '上屏', recent: 0 },
+      { name: '屏幕录制', icon: 'i-rec', tint: '#EF5350', screen: '下屏', recent: 0 },
+      { name: '播客', icon: 'i-audio', tint: '#AB7DF6', screen: '上屏', recent: 0 },
+      { name: '阅读', icon: 'i-notes', tint: '#D4A373', screen: '下屏', recent: 0 },
+      { name: '健康', icon: 'i-pulse', tint: '#F06292', screen: '上屏', recent: 0 },
+      { name: '翻译', icon: 'i-mark', tint: '#7986CB', screen: '下屏', recent: 0 },
+      { name: '云盘', icon: 'i-files', tint: '#4FC3F7', screen: '上屏', recent: 0 },
+      { name: '桌面控制', icon: 'i-sliders', tint: '#90A4AE', screen: '下屏', recent: 0 }
+    ];
+  }
+  var apps = initialApps();
+  var drawerSort = 'recent';
+  var drawerFilter = 'all';
+  var drawerQuery = '';
+  function resetDrawerTransient() {
+    drawerQuery = ''; drawerFilter = 'all';
+    var inp = $('#drawerSearch'); if (inp) inp.value = '';
+    var cl = $('#drawerSearchClear'); if (cl) cl.hidden = true;
+  }
+  var screenPick = $('#screenPick');
+  var pickAppName = null;
+  var drawerPressTimer = null;
+  var drawerPressStart = null;
+  var drawerPressSuppress = false;
+
+  function filteredApps() {
+    var q = drawerQuery.trim().toLowerCase();
+    var list = apps.filter(function (a) {
+      if (drawerFilter === 'top' && a.screen !== '上屏') return false;
+      if (drawerFilter === 'bottom' && a.screen !== '下屏') return false;
+      if (q && a.name.toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    if (drawerSort === 'name') list.sort(function (a, b) { return a.name.localeCompare(b.name, 'zh-Hans-CN'); });
+    else if (drawerSort === 'screen') list.sort(function (a, b) { return (a.screen === b.screen ? a.name.localeCompare(b.name, 'zh-Hans-CN') : (a.screen === '上屏' ? -1 : 1)); });
+    else list.sort(function (a, b) { return (b.recent - a.recent) || a.name.localeCompare(b.name, 'zh-Hans-CN'); });
+    return list;
+  }
+
+  function renderDrawer() {
+    var grid = $('#drawerGrid');
+    var total = apps.length;
+    var topCount = apps.filter(function (a) { return a.screen === '上屏'; }).length;
+    var bottomCount = total - topCount;
+    var list = filteredApps();
+    $('#filterAllCount').textContent = String(total);
+    $('#filterTopCount').textContent = String(topCount);
+    $('#filterBottomCount').textContent = String(bottomCount);
+    $('#drawerCount').textContent = list.length + ' / ' + total + ' 个应用';
+    $('#drawerSub').textContent = '共 ' + total + ' 个应用 · 点击打开 · 点角标或长按选择屏幕';
+    $$('.filter-chip').forEach(function (c) {
+      var on = c.dataset.filter === drawerFilter;
+      c.classList.toggle('on', on);
+      c.setAttribute('aria-selected', String(on));
+    });
+    var empty = list.length === 0;
+    $('#drawerEmpty').hidden = !empty;
+    grid.hidden = empty;
+    if (empty) {
+      $('#drawerEmptyText').textContent = drawerQuery ? ('没有匹配「' + $('#drawerSearch').value.trim() + '」的应用，换个关键词试试。') : '当前筛选条件下没有应用。';
+      grid.innerHTML = '';
+      return;
+    }
+    grid.innerHTML = list.map(function (a) {
+      var bottom = a.screen === '下屏';
+      return '<div class="app-cell" style="--tint:' + a.tint + '" data-app="' + a.name + '">' +
+        '<button class="app-launch" type="button" data-launch="' + a.name + '" aria-label="在' + a.screen + '打开 ' + a.name + '（长按选择屏幕）">' +
+          '<span class="app-tile">' + svgIcon(a.icon) + '</span>' +
+          '<span class="app-name">' + a.name + '</span>' +
+        '</button>' +
+        '<button class="app-screen' + (bottom ? ' to-bottom' : '') + '" type="button" data-app-screen="' + a.name + '" aria-label="切换 ' + a.name + ' 的打开屏幕，当前' + a.screen + '">' + a.screen + '</button>' +
+      '</div>';
+    }).join('');
+  }
+
+  function launchApp(a, screenOverride) {
+    if (!a) return;
+    if (screenOverride) a.screen = screenOverride;
+    var max = Math.max.apply(null, apps.map(function (x) { return x.recent; }));
+    a.recent = max + 1;
+    var scr = a.screen;
+    drawerReturn = '';
+    renderDock();
+    closePanels();
+    showToast('已在' + scr + '打开 ' + a.name + ' · 已记住此屏幕（演示）');
+  }
+
+  function openScreenPick(name) {
+    var a = apps.find(function (x) { return x.name === name; });
+    if (!a) return;
+    pickAppName = name;
+    $('#pickAppName').textContent = a.name;
+    var ic = $('#pickAppIcon');
+    ic.style.setProperty('--tint', a.tint);
+    ic.innerHTML = svgIcon(a.icon);
+    $('#pickCurrent').textContent = '当前记忆：' + a.screen;
+    $$('.pick-option', screenPick).forEach(function (b) {
+      b.classList.toggle('on', b.dataset.pickScreen === a.screen);
+    });
+    screenPick.hidden = false;
+  }
+
+  function closeScreenPick() {
+    screenPick.hidden = true;
+    pickAppName = null;
+    cancelDrawerPress();
+  }
+
+  function cancelDrawerPress() {
+    if (drawerPressTimer) { clearTimeout(drawerPressTimer); drawerPressTimer = null; }
+    if (drawerPressStart) {
+      var c = drawerPressStart.closest('.app-cell');
+      if (c) c.classList.remove('pressing');
+      drawerPressStart = null;
+    }
+  }
+
+  $('#drawerGrid').addEventListener('click', function (e) {
+    if (drawerPressSuppress) { drawerPressSuppress = false; return; }
+    var launch = e.target.closest('[data-launch]');
+    if (launch) {
+      launchApp(apps.find(function (x) { return x.name === launch.dataset.launch; }));
+      return;
+    }
+    var btn = e.target.closest('[data-app-screen]');
+    if (btn) {
+      var b = apps.find(function (x) { return x.name === btn.dataset.appScreen; });
+      if (b) {
+        b.screen = b.screen === '上屏' ? '下屏' : '上屏';
+        renderDrawer();
+        showToast(b.name + '：已记住打开到' + b.screen);
+      }
+    }
+  });
+
+  $('#drawerGrid').addEventListener('pointerdown', function (e) {
+    if (e.button > 0) return;
+    var launch = e.target.closest('.app-launch');
+    if (!launch) return;
+    cancelDrawerPress();
+    drawerPressStart = launch;
+    var cell = launch.closest('.app-cell');
+    if (cell) cell.classList.add('pressing');
+    drawerPressTimer = setTimeout(function () {
+      drawerPressTimer = null;
+      drawerPressSuppress = true;
+      var name = launch.dataset.launch;
+      if (cell) cell.classList.remove('pressing');
+      drawerPressStart = null;
+      openScreenPick(name);
+    }, 480);
+  });
+  $('#drawerGrid').addEventListener('pointermove', function (e) {
+    if (!drawerPressStart) return;
+    var cell = drawerPressStart.closest('.app-cell');
+    if (!cell) return;
+    var r = cell.getBoundingClientRect();
+    if (e.clientX < r.left - 6 || e.clientX > r.right + 6 || e.clientY < r.top - 6 || e.clientY > r.bottom + 6) cancelDrawerPress();
+  });
+  $('#drawerGrid').addEventListener('pointerup', function () { cancelDrawerPress(); });
+  $('#drawerGrid').addEventListener('pointercancel', function () { cancelDrawerPress(); });
+  $('#drawerGrid').addEventListener('pointerleave', function () { cancelDrawerPress(); });
+
+  $('#drawerSearch').addEventListener('input', function () {
+    drawerQuery = this.value.trim();
+    $('#drawerSearchClear').hidden = this.value.length === 0;
+    renderDrawer();
+  });
+  $('#drawerSearchClear').addEventListener('click', function () {
+    var inp = $('#drawerSearch');
+    inp.value = '';
+    drawerQuery = '';
+    this.hidden = true;
+    inp.focus();
+    renderDrawer();
+  });
+  $('#drawerSearch').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      var list = filteredApps();
+      if (list.length) { launchApp(list[0]); }
+      e.preventDefault();
+    }
+  });
+  $('#drawerSearch').addEventListener('keydown', function (e) { e.stopPropagation(); });
+  $('#drawerFilters').addEventListener('click', function (e) {
+    var chip = e.target.closest('.filter-chip');
+    if (!chip) return;
+    drawerFilter = chip.dataset.filter;
+    renderDrawer();
+  });
+  $('#drawerResetFilter').addEventListener('click', function () {
+    var inp = $('#drawerSearch');
+    inp.value = '';
+    drawerQuery = '';
+    drawerFilter = 'all';
+    $('#drawerSearchClear').hidden = true;
+    renderDrawer();
+    showToast('已清除搜索与筛选');
+  });
+  $('#drawerManageReset').addEventListener('click', function () {
+    var fresh = initialApps();
+    apps.forEach(function (a) {
+      var f = fresh.find(function (x) { return x.name === a.name; });
+      if (f) a.screen = f.screen;
+    });
+    renderDrawer();
+    showToast('已重置全部启动屏记忆（演示）');
+  });
+
+  $$('.pick-option', screenPick).forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (!pickAppName) return;
+      var a = apps.find(function (x) { return x.name === pickAppName; });
+      var scr = btn.dataset.pickScreen;
+      closeScreenPick();
+      drawerPressSuppress = true;
+      launchApp(a, scr);
+    });
+  });
+  $$('[data-close-pick]', screenPick).forEach(function (el) {
+    el.addEventListener('click', function () {
+      drawerPressSuppress = true;
+      closeScreenPick();
+    });
+  });
+
+  $('#drawerClose').addEventListener('click', function () {
+    if (!screenPick.hidden) { closeScreenPick(); return; }
+    resetDrawerTransient();
+    if (drawerReturn === 'recents') { drawerReturn = ''; openPanel('recents'); }
+    else closePanels();
+  });
+
+  /* ---------- recording ---------- */
+  var recTimer = null, recSec = 0;
+  function openRecordSheet() { recordSheet.hidden = false; stage.classList.add('sheet-open'); }
+  function closeRecordSheet() { recordSheet.hidden = true; stage.classList.remove('sheet-open'); }
+  $$('[data-close-sheet]').forEach(function (el) { el.addEventListener('click', closeRecordSheet); });
+
+  function activeSeg(seg) {
+    var b = $('[data-seg="' + seg + '"] button.on');
+    return b ? b.dataset.value : '';
+  }
+  function updateRecTime() {
+    $('#recTime').textContent = String(Math.floor(recSec / 60)).padStart(2, '0') + ':' + String(recSec % 60).padStart(2, '0');
+  }
+  function startRecording() {
+    var target = activeSeg('recordTarget') || 'both';
+    var fps = activeSeg('recordFps') || '60';
+    var audio = $('[data-switch="audio"]').getAttribute('aria-pressed') === 'true';
+    var mic = $('[data-switch="mic"]').getAttribute('aria-pressed') === 'true';
+    var label = target === 'both' ? '双屏拼接' : (target === 'top' ? '上屏' : '下屏');
+    var meta = label + ' · ' + fps + ' fps · ' + (audio ? '内录' : '无内录') + (mic ? ' + 麦克风' : '');
+    $('#recMeta').textContent = meta;
+    recSec = 0; updateRecTime();
+    recordPill.hidden = false; stage.classList.add('recording');
+    clearInterval(recTimer);
+    recTimer = setInterval(function () { recSec += 1; updateRecTime(); }, 1000);
+    showToast('开始录屏（演示）· ' + meta);
+  }
+  function stopRecording(silent) {
+    if (recordPill.hidden) return;
+    clearInterval(recTimer); recTimer = null;
+    recordPill.hidden = true; stage.classList.remove('recording');
+    if (!silent) showToast('录屏已保存 · Movies/DuoGlide（演示）');
+  }
+  $('#startRecord').addEventListener('click', function () {
+    closePanels();
+    closeRecordSheet();
+    startRecording();
+  });
+  $('#stopRecord').addEventListener('click', function () { stopRecording(false); });
+
+  /* ---------- external sample controls ---------- */
+  $$('[data-demo]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var d = btn.dataset.demo;
+      if (d === 'control') { closePanels(); openPanel('control'); }
+      else if (d === 'console') { closePanels(); openPanel('control'); goPage(1); }
+      else if (d === 'notifs') { notifsGranted = true; closePanels(); openPanel('control'); goPage(2); renderNotifs(); }
+      else if (d === 'notifs-perm') { notifsGranted = false; closePanels(); openPanel('control'); goPage(2); renderNotifs(); }
+      else if (d === 'media-empty') { mediaEmpty = true; media.playing = false; syncMedia(); syncMediaTimer(); closePanels(); openPanel('control'); }
+      else if (d === 'media-live') { mediaEmpty = false; syncMedia(); closePanels(); openPanel('control'); }
+      else if (d === 'recents') { drawerReturn = ''; closePanels(); openPanel('recents'); }
+      else if (d === 'drawer') { drawerReturn = ''; closePanels(); openPanel('drawer'); }
+      else if (d === 'record') { closePanels(); openRecordSheet(); }
+      else if (d === 'reset') resetAll();
+    });
+  });
+
+  function resetAll() {
+    stopRecording(true);
+    closeRecordSheet();
+    closePanels();
+    setTab('screen', 1);
+    apps = initialApps(); drawerSort = 'recent'; drawerFilter = 'all'; drawerQuery = ''; drawerReturn = '';
+    drawerPressSuppress = false; cancelDrawerPress(); closeScreenPick();
+    $('#drawerSearch').value = ''; $('#drawerSearchClear').hidden = true;
+    $$('[data-seg="sort"] button').forEach(function (b) { b.classList.toggle('on', b.dataset.value === 'recent'); });
+    renderDrawer();
+    tasks = initialTasks(); recentsSel = 0; renderRecents();
+    renderDock();
+    $$('.tile').forEach(function (btn) {
+      var init = initialTiles[btn.dataset.tile];
+      if (!init) return;
+      $('.tile-sub', btn).textContent = init.sub;
+      btn.classList.toggle('on', init.on);
+      if (init.pressed !== null) btn.setAttribute('aria-pressed', init.pressed);
+    });
+    Object.keys(toggles).forEach(function (k) { toggles[k].on = initialTiles[k].on; });
+    resetDisplaySettings(true);
+    setMemoryDemo(false);
+    notifs = initialNotifs(); renderNotifs();
+    mediaEmpty = false; media.idx = 0; media.pos = 84; media.playing = false; syncMedia(); syncMediaTimer();
+    syncHud();
+    showToast('已重置到初始状态');
+  }
+
+  /* ---------- initial sync ---------- */
+  loadDisplaySettings();
+  syncHud();
+  syncGlobalSat();
+  renderDock();
+  $('#clock').textContent = '18:41';
+  try {
+    var demoParam = new URLSearchParams(location.search).get('demo');
+    if (demoParam) { var demoBtn = $('[data-demo="' + demoParam + '"]'); if (demoBtn) demoBtn.click(); }
+  } catch (_) {}
+})();
+</script>
+
+
+
+</body>
+</html>

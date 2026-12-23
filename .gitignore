@@ -1,0 +1,26 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+keystore.properties
+*.jks
+*.keystore
+*.key
+*.pem
+*.p12
+*.pfx
+.env
+.env.*
+
+# 仅本机的真机截图、日志与打包产物，不入公开仓库
+screenshots/
+*.log
+*.apk
+*.aab
+.kotlin/
+.DS_Store

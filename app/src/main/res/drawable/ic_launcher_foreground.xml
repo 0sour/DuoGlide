@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 两段滑轨：上（拉）与下（滑） -->
+    <path
+        android:fillColor="#FFB86B"
+        android:pathData="M30,36 h48 a5,5 0 0 1 5,5 v6 a5,5 0 0 1 -5,5 h-48 a5,5 0 0 1 -5,-5 v-6 a5,5 0 0 1 5,-5 z" />
+    <path
+        android:fillColor="#6B7AFF"
+        android:pathData="M30,56 h48 a5,5 0 0 1 5,5 v6 a5,5 0 0 1 -5,5 h-48 a5,5 0 0 1 -5,-5 v-6 a5,5 0 0 1 5,-5 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,68 l-7,-7 h14 z" />
+</vector>

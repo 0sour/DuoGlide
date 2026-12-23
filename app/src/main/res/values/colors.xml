@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- M0 占位色；最终视觉在 M5 / docs/DESIGN.md 定稿 -->
+    <color name="accent">#FFB86B</color>
+    <color name="ic_launcher_background">#10131A</color>
+</resources>

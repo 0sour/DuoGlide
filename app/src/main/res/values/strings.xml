@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DuoGlide</string>
+    <string name="service_label">DuoGlide 下屏手势</string>
+    <string name="service_summary">下屏手势控制中心（下拉控制栏 / 上滑并按住最近任务）</string>
+    <string name="service_desc">在下屏挂载手势条与控制栏、最近任务面板。DuoGlide 不读取屏幕内容，不联网。</string>
+    <string name="notification_listener_label">DuoGlide 通知与媒体</string>
+</resources>

@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DuoGlide · 实用工具 · 触控板与键盘（方向 B 钛银仪表）</title>
+<style>
+/* ============ 方向 B · TITANIUM INSTRUMENT 令牌（与 B-Titanium.html 一致） ============ */
+:root{
+  --bg:#D7D4CC; --ink:#1C1C19; --ink-2:#615E56; --ink-3:#928D82;
+  --surface:#F1EFE9; --surface-2:#FBFAF6; --surface-3:#E2DED4; --slot:#DCD8CD;
+  --line:rgba(28,28,26,.13); --line-strong:rgba(28,28,26,.26); --line-soft:rgba(28,28,26,.08);
+  --accent:#FF4B1F; --accent-2:#FF7A4D; --accent-deep:#E23E14; --accent-deep2:#BE300B; --accent-ink:#FFF9F2;
+  --ink-panel:#22221E; --ink-panel-2:#2C2C27; --ink-panel-line:#3A3933; --ivory:#F2EFE6; --ivory-2:#B7B2A6;
+  --green:#2F9A64; --green-2:#4FD08A; --red:#E23A2E;
+  --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.42'/%3E%3C/svg%3E");
+  --font-body:"MiSans","Microsoft YaHei UI","PingFang SC","Noto Sans SC","Roboto",sans-serif;
+  --font-mono:"Cascadia Mono","Consolas","Roboto Mono",monospace;
+  --dur-fast:130ms; --dur-mid:220ms; --ease-out:cubic-bezier(.2,.75,.25,1); --ease-spring:cubic-bezier(.22,.85,.25,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  min-height:100vh;
+  background:
+    radial-gradient(900px 560px at 86% -12%, rgba(255,255,255,.55), transparent 60%),
+    repeating-linear-gradient(90deg, transparent 0 47px, rgba(28,28,26,.03) 47px 48px),
+    repeating-linear-gradient(0deg, transparent 0 47px, rgba(28,28,26,.03) 47px 48px),
+    linear-gradient(180deg,#DCD9D1,#CECBC2);
+  color:var(--ink);font-family:var(--font-body);-webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:none;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none !important}
+.ic{width:1em;height:1em;display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* page chrome */
+.page-head{max-width:1400px;margin:0 auto;padding:24px 32px 16px;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:16px}
+.mark{width:50px;height:50px;border-radius:12px;display:grid;place-items:center;color:var(--accent-ink);background:linear-gradient(160deg,#FF6238,#E23E14);box-shadow:0 6px 0 #C5350E,0 14px 24px rgba(160,50,15,.25)}
+.mark svg{width:25px;height:25px;fill:currentColor;stroke:none}
+.eyebrow{margin:0 0 4px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-2);font-family:var(--font-mono)}
+.page-head h1{margin:0;font-size:27px;font-weight:800;letter-spacing:.01em;color:#1A1A17}
+.page-head h1 span{color:var(--ink-2);font-family:var(--font-mono);font-weight:600;font-size:13px;letter-spacing:.14em;margin-left:12px}
+.head-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.backlink{font-size:13px;color:#2A2925;text-decoration:none;border:1px solid var(--line-strong);border-radius:8px;padding:9px 16px;background:#F5F3EE;font-family:var(--font-mono);font-weight:600;box-shadow:0 2px 0 rgba(28,28,26,.14)}
+.backlink:hover{transform:translateY(-1px)}
+main{max-width:1400px;margin:0 auto;padding:0 24px 46px}
+.stage-wrap{width:100%;display:flex;justify-content:center}
+#stageScale{position:relative}
+
+/* stage */
+.stage{
+  position:absolute;top:0;left:0;width:1280px;height:960px;overflow:hidden;
+  transform-origin:top left;border-radius:16px;background:#DDD9D0;
+  box-shadow:0 0 0 1px rgba(28,28,26,.22),0 0 0 4px #CFCBC1,0 22px 48px rgba(40,34,20,.24);
+  display:flex;flex-direction:column;user-select:none;
+}
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.032;background-image:var(--noise);z-index:60}
+.mini-label{font-size:12px;letter-spacing:.16em;color:var(--ink-3);font-family:var(--font-mono);font-weight:600;text-transform:uppercase}
+
+/* topbar — charcoal faceplate（与 B-Titanium v4 一致） */
+.console-topbar{height:100px;flex:none;display:flex;align-items:center;gap:14px;padding:0 26px;position:relative;z-index:10;color:var(--ivory);
+  background:
+    radial-gradient(circle at 16px 50%, #6B695F 0 2px, #1B1B18 2.5px 3.8px, transparent 4.3px) left center/34px 100% no-repeat,
+    radial-gradient(circle at calc(100% - 16px) 50%, #6B695F 0 2px, #1B1B18 2.5px 3.8px, transparent 4.3px) right center/34px 100% no-repeat,
+    repeating-linear-gradient(90deg, rgba(255,255,255,.024) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg,#282823 0%,#1D1D1A 56%,#171714 100%);
+  border-bottom:1px solid #0C0C0A;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 2px 0 rgba(255,255,255,.09),0 6px 18px rgba(0,0,0,.18)}
+.tb-brand{display:flex;align-items:center;gap:12px;flex:none}
+.tb-mark{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(160deg,#FF6238,#E23E14);color:#FFF9F2;box-shadow:0 3px 0 #A92D09,inset 0 1px 0 rgba(255,255,255,.35)}
+.tb-mark svg{width:30px;height:30px;fill:currentColor;stroke:none}
+.tb-name{display:flex;flex-direction:column;line-height:1.1}
+.tb-name b{font-size:24px;letter-spacing:.1em;font-weight:800;color:#F5F2E9}
+.tb-name small{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.12em;color:#9C978B;margin-top:4px}
+.page-nav{display:flex;align-items:center;gap:4px;padding:5px;border-radius:13px;background:#131311;border:1px solid #34332D;margin:0 auto;box-shadow:inset 0 2px 4px rgba(0,0,0,.5)}
+.page-nav button{height:64px;padding:0 18px;border-radius:10px;display:flex;align-items:center;gap:8px;font-size:24px;font-weight:700;color:#A5A094;white-space:nowrap;transition:background var(--dur-fast),color var(--dur-fast)}
+.page-nav button .pn-idx{font-family:var(--font-mono);font-size:13px;opacity:.55}
+.page-nav button:hover{color:#F2EFE6;background:#262622}
+.page-nav button.on{background:linear-gradient(180deg,#FF6138,#EB4418);color:#FFF9F2;box-shadow:0 2px 0 #A92D09,inset 0 1px 0 rgba(255,255,255,.3)}
+.page-nav button.on .pn-idx{opacity:.7}
+.tb-right{display:flex;align-items:center;gap:12px;flex:none}
+.tb-clock{display:flex;align-items:baseline;gap:8px}
+.tb-clock span{font-family:var(--font-mono);font-weight:700;font-size:30px;color:#F5F2E9;line-height:1;letter-spacing:.02em}
+.tb-clock small{font-size:16px;color:#9C978B}
+.tb-status{display:flex;align-items:center;gap:8px}
+.tb-chip{position:relative;width:40px;height:40px;border-radius:9px;display:grid;place-items:center;background:#2C2C27;border:1px solid #3E3D36;color:#D6D2C7;font-size:21px}
+.tb-chip.dim{opacity:.45}
+.tb-chip .led{position:absolute;right:4px;bottom:4px;width:6px;height:6px;border-radius:50%;background:#6D6A60}
+.tb-chip .led.on{background:var(--green-2);box-shadow:0 0 5px rgba(79,208,138,.8)}
+.tb-battery{display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:22px;font-weight:700;color:#F2EFE6}
+.bat-bar{width:46px;height:22px;border-radius:5px;border:1.5px solid #8D887C;padding:2px;background:#131311;position:relative}
+.bat-bar::after{content:"";position:absolute;right:-5px;top:5px;width:3px;height:8px;border-radius:0 1px 1px 0;background:#8D887C}
+.bat-bar i{display:block;height:100%;border-radius:1px;background:linear-gradient(90deg,#FF6138,#FF9C7D)}
+.ic-btn{width:64px;height:64px;border-radius:13px;display:grid;place-items:center;flex:none;font-size:29px;color:var(--ivory);background:#2C2C27;border:1px solid #44433C;box-shadow:0 2px 0 #141411;transition:background var(--dur-fast),transform var(--dur-fast)}
+.ic-btn:hover{background:#3A3932}
+.ic-btn:active{transform:translateY(1px);box-shadow:none}
+
+/* utility page */
+.utility-page{flex:1;min-height:0;display:flex;flex-direction:column;padding:14px 26px 18px;position:relative;z-index:1;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 3px, rgba(255,255,255,.16) 3px 4px),
+    linear-gradient(180deg,#F0EEE8 0%,#E5E2D9 100%)}
+.util-head{flex:none;display:flex;align-items:flex-end;gap:20px;padding-bottom:12px;margin-bottom:14px;border-bottom:1.5px solid var(--line-strong)}
+.ch-title{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.ch-title .mini-label{font-size:15px;letter-spacing:.18em;color:var(--ink-2)}
+.ch-title h2{margin:0;font-size:46px;font-weight:800;letter-spacing:.01em;line-height:1.08;color:var(--ink)}
+.ch-title .panel-sub{margin:4px 0 0;font-size:23px;color:var(--ink-2);line-height:1.3}
+.util-tabs{display:flex;align-items:center;gap:8px;flex:none}
+.util-tabs button{position:relative;height:64px;padding:0 24px;border-radius:11px;display:flex;align-items:center;gap:10px;font-size:24px;font-weight:800;color:var(--ink-2);
+  background:linear-gradient(180deg,#FCFBF8,#ECEAE3);border:1px solid var(--line-strong);box-shadow:0 3px 0 rgba(28,28,26,.22),0 6px 12px rgba(40,34,20,.07);transition:transform var(--dur-fast),box-shadow var(--dur-fast),color var(--dur-fast);white-space:nowrap}
+.util-tabs button .ic{font-size:24px}
+.util-tabs button:hover{background:linear-gradient(180deg,#fff,#F3F1EB);color:var(--ink)}
+.util-tabs button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(28,28,26,.22)}
+.util-tabs button.on{background:linear-gradient(180deg,#32322C,#1E1E1A);color:#F6F2E8;border-color:#11110E;box-shadow:0 3px 0 #0D0D0B,inset 0 1px 0 rgba(255,255,255,.14)}
+.util-tabs button.on .ic{color:var(--accent-2)}
+.util-tabs button.on::after{content:"";position:absolute;left:26%;right:26%;bottom:7px;height:3px;border-radius:2px;background:var(--accent);opacity:.85;box-shadow:0 0 6px rgba(255,75,31,.5)}
+
+.util-body{flex:1;min-height:0;display:flex;flex-direction:column}
+.util-tab-page{flex:1;min-height:0;display:flex;flex-direction:column;animation:pageIn var(--dur-mid) var(--ease-out)}
+@keyframes pageIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+
+/* shared hint strip */
+.util-hint{flex:none;display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line-soft);font-family:var(--font-mono);font-size:18px;color:var(--ink-2);letter-spacing:.01em;white-space:nowrap;overflow:hidden}
+.util-hint .ic{font-size:21px;color:var(--accent-deep)}
+.util-hint b{color:var(--ink);font-weight:700}
+
+/* ======================= 触控板 ======================= */
+.pad-layout{flex:1;min-height:0;display:grid;grid-template-columns:840px 1fr;gap:14px}
+
+.touchpad{
+  min-height:0;display:flex;flex-direction:column;gap:10px;padding:18px 20px 14px;border-radius:18px;position:relative;overflow:hidden;color:var(--ivory);
+  background:
+    radial-gradient(circle at 15px 15px,#5C594C 0 2px,#151410 2.6px 4.3px,transparent 4.8px) top left no-repeat,
+    radial-gradient(circle at calc(100% - 15px) 15px,#5C594C 0 2px,#151410 2.6px 4.3px,transparent 4.8px) top right no-repeat,
+    radial-gradient(circle at 15px calc(100% - 15px),#5C594C 0 2px,#151410 2.6px 4.3px,transparent 4.8px) bottom left no-repeat,
+    radial-gradient(circle at calc(100% - 15px) calc(100% - 15px),#5C594C 0 2px,#151410 2.6px 4.3px,transparent 4.8px) bottom right no-repeat,
+    radial-gradient(360px 240px at 88% 2%, rgba(255,75,31,.16), transparent 68%),
+    repeating-linear-gradient(0deg, transparent 0 3px, rgba(255,255,255,.02) 3px 4px),
+    linear-gradient(180deg,#2A2A24 0%,#1D1D19 100%);
+  background-repeat:no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,repeat,repeat;
+  border:1px solid #0E0E0C;box-shadow:inset 0 2px 0 rgba(255,255,255,.08),inset 0 0 0 3px #181815,0 0 0 1px rgba(255,255,255,.05),0 10px 24px rgba(40,34,20,.22);
+}
+.tp-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 4px}
+.tp-head .mini-label{color:#938F83;font-size:13px;letter-spacing:.15em}
+.tp-live{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:14px;letter-spacing:.12em;color:#FF8E69}
+.tp-live i{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px rgba(255,75,31,.85)}
+.touchpad.active .tp-live i{box-shadow:0 0 12px rgba(255,75,31,1);transform:scale(1.25)}
+
+.tp-surface{
+  flex:1;min-height:0;position:relative;border-radius:14px;overflow:hidden;touch-action:none;cursor:crosshair;
+  background:
+    radial-gradient(circle, rgba(255,255,255,.065) 1px, transparent 1.15px) 0 0/26px 26px,
+    linear-gradient(180deg,#151511 0%,#11110E 100%);
+  border:1.5px solid #34332D;box-shadow:inset 0 4px 12px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.06);
+  transition:border-color var(--dur-fast),box-shadow var(--dur-fast);
+}
+.touchpad.active .tp-surface{border-color:rgba(255,75,31,.7);box-shadow:inset 0 4px 12px rgba(0,0,0,.6),0 0 0 3px rgba(255,75,31,.16),0 0 26px rgba(255,75,31,.12)}
+.tp-corner{position:absolute;width:26px;height:26px;border:2px solid rgba(255,75,31,.5);pointer-events:none}
+.tp-corner.tl{left:14px;top:14px;border-right:0;border-bottom:0;border-radius:5px 0 0 0}
+.tp-corner.tr{right:14px;top:14px;border-left:0;border-bottom:0;border-radius:0 5px 0 0}
+.tp-corner.bl{left:14px;bottom:14px;border-right:0;border-top:0;border-radius:0 0 0 5px}
+.tp-corner.br{right:14px;bottom:14px;border-left:0;border-top:0;border-radius:0 0 5px 0}
+.tp-axis{position:absolute;left:50%;top:50%;width:180px;height:180px;margin:-90px 0 0 -90px;pointer-events:none;opacity:.35}
+.tp-axis::before,.tp-axis::after{content:"";position:absolute;background:rgba(255,255,255,.12)}
+.tp-axis::before{left:50%;top:0;bottom:0;width:1px}
+.tp-axis::after{top:50%;left:0;right:0;height:1px}
+.tp-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none;text-align:center;color:#D8D3C6;transition:opacity var(--dur-fast)}
+.tp-center .tp-mouse-ic{width:78px;height:78px;border-radius:19px;display:grid;place-items:center;background:#20201B;border:1.5px solid #3D3C35;box-shadow:inset 0 2px 0 rgba(255,255,255,.08),0 3px 0 #0C0C0A;color:var(--accent-2)}
+.tp-center .tp-mouse-ic .ic{font-size:38px}
+.tp-center b{font-size:26px;font-weight:800;letter-spacing:.01em;color:#F2EFE6}
+.tp-center small{font-family:var(--font-mono);font-size:16px;color:#938F83;letter-spacing:.04em}
+.touchpad.active .tp-center{opacity:.35}
+.tp-ripple{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:2px solid var(--accent-2);background:rgba(255,75,31,.18);pointer-events:none;opacity:0}
+.tp-ripple.show{animation:tpRipple .42s var(--ease-out)}
+@keyframes tpRipple{0%{opacity:.95;transform:scale(.4)}100%{opacity:0;transform:scale(3.2)}}
+
+.tp-foot{flex:none;display:flex;align-items:center;gap:18px;padding:0 4px;font-family:var(--font-mono);font-size:15px;color:#9C978B}
+.tp-foot b{color:var(--ivory);font-weight:700}
+.tp-target{margin-left:auto;font-size:17px;color:#F2EFE6;font-weight:700;letter-spacing:.03em}
+
+/* right column */
+.pad-side{min-height:0;display:flex;flex-direction:column;gap:12px}
+.click-row{flex:none;display:grid;grid-template-columns:1.15fr 1fr;gap:12px;height:94px}
+.pad-key{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:14px;font-size:27px;font-weight:800;letter-spacing:.01em;
+  background:linear-gradient(180deg,#FCFBF8 0%,#EFECE5 60%,#E4E0D6 100%);border:1px solid var(--line-strong);color:var(--ink);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 4px 0 rgba(28,28,26,.24),0 7px 12px rgba(40,34,20,.08);transition:transform 90ms,box-shadow 90ms,filter 90ms}
+.pad-key small{font-size:16px;font-weight:600;color:var(--ink-2);font-family:var(--font-mono);letter-spacing:.02em}
+.pad-key .ic{font-size:26px;position:absolute;left:22px;top:50%;transform:translateY(-50%);color:var(--ink-2)}
+.pad-key.primary{background:linear-gradient(180deg,#FF6439 0%,#F04A1C 58%,#DC3C10 100%);color:var(--accent-ink);border-color:#C9380F;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 0 #A92D09,0 8px 16px rgba(200,60,20,.22)}
+.pad-key.primary small,.pad-key.primary .ic{color:rgba(255,249,242,.82)}
+.pad-key:hover{filter:brightness(1.03)}
+.pad-key:active,.pad-key.pressed{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 1px 0 rgba(28,28,26,.24)}
+
+.pad-options{flex:none;display:flex;flex-direction:column;gap:8px;padding:12px 16px;border-radius:16px;background:linear-gradient(180deg,#FCFBF8,#F1EEE7);border:1px solid var(--line-strong);box-shadow:0 3px 0 rgba(28,28,26,.13),0 10px 20px rgba(40,34,20,.06)}
+.opt-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px}
+.opt-row + .opt-row{border-top:1px solid var(--line-soft);padding-top:8px}
+.opt-label{display:flex;flex-direction:column;gap:2px;font-size:23px;font-weight:800;color:var(--ink);line-height:1.2;white-space:nowrap}
+.opt-label small{font-size:12.5px;font-weight:500;color:var(--ink-2);font-family:var(--font-mono);letter-spacing:.02em;white-space:nowrap}
+.pad-options .segmented button{padding:0 16px;font-size:21px}
+.segmented{display:flex;gap:5px;padding:5px;border-radius:11px;background:var(--slot);border:1px solid rgba(28,28,26,.2);box-shadow:inset 0 1px 3px rgba(28,28,26,.16)}
+.segmented button{position:relative;min-height:54px;padding:0 22px;border-radius:7px;font-size:21px;color:var(--ink-2);white-space:nowrap;font-weight:700;transition:background var(--dur-fast),color var(--dur-fast),box-shadow var(--dur-fast)}
+.segmented button:hover{color:var(--ink);background:rgba(255,255,255,.5)}
+.segmented button.on{background:linear-gradient(180deg,#32322C,#1E1E1A);color:#F6F2E8;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 0 #0D0D0B}
+.segmented button.on::after{content:"";position:absolute;left:24%;right:24%;bottom:5px;height:3px;border-radius:1px;background:var(--accent);opacity:.85;box-shadow:0 0 6px rgba(255,75,31,.5)}
+.switch{position:relative;width:116px;height:60px;border-radius:30px;flex:none;background:var(--slot);border:1px solid rgba(28,28,26,.3);box-shadow:inset 0 1px 3px rgba(28,28,26,.18);transition:background var(--dur-fast),border-color var(--dur-fast)}
+.switch i{position:absolute;top:5px;left:5px;width:48px;height:48px;border-radius:50%;background:repeating-linear-gradient(90deg,#FCFBF8 0 2px,#E4DFD2 2px 4px);border:1px solid rgba(28,28,26,.38);box-shadow:0 2px 0 rgba(28,28,26,.22),inset 0 1px 0 rgba(255,255,255,.8);transition:transform var(--dur-fast) var(--ease-out),background var(--dur-fast)}
+.switch.on{background:var(--accent);border-color:#C9380F}
+.switch.on i{transform:translateX(54px);background:repeating-linear-gradient(90deg,#FFF9F2 0 2px,#F1E7D8 2px 4px)}
+
+
+.gesture-card{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;padding:12px 16px;border-radius:16px;background:linear-gradient(180deg,#FCFBF8,#F1EEE7);border:1px solid var(--line-strong);box-shadow:0 3px 0 rgba(28,28,26,.13),0 10px 20px rgba(40,34,20,.06)}
+.gesture-head{flex:none;display:flex;align-items:baseline;justify-content:space-between;padding:0 2px}
+.gesture-head b{font-size:23px;font-weight:800;color:var(--ink)}
+.gesture-head .mini-label{font-size:12px;letter-spacing:.13em}
+.gesture-list{flex:1;min-height:0;display:flex;flex-direction:column}
+.g-row{flex:1;min-height:0;display:flex;align-items:center;gap:12px;padding:5px 2px}
+.g-row + .g-row{border-top:1px solid var(--line-soft)}
+.g-ic{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;flex:none;background:linear-gradient(180deg,#34342E,#1E1E1A);color:var(--accent-2);border:1px solid #11110E;box-shadow:0 2px 0 #0D0D0B,inset 0 1px 0 rgba(255,255,255,.14)}
+.g-ic .ic{font-size:21px}
+.g-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.g-txt b{font-size:21px;font-weight:800;color:var(--ink);line-height:1.15}
+.g-txt small{font-size:15.5px;color:var(--ink-2);font-family:var(--font-mono);line-height:1.2}
+
+/* ======================= 自制键盘 ======================= */
+.kb-layout{flex:1;min-height:0;display:flex;flex-direction:column}
+.kb-deck{flex:1;min-height:0;display:flex;flex-direction:column;padding:16px 18px 16px;border-radius:18px;position:relative;
+  background:linear-gradient(180deg,#FCFBF8 0%,#F3F0E9 100%);border:1px solid var(--line-strong);box-shadow:0 3px 0 rgba(28,28,26,.14),0 12px 24px rgba(40,34,20,.07)}
+.kb-deck::before{content:"";position:absolute;left:20px;top:-1px;width:52px;height:3px;border-radius:2px;background:var(--accent)}
+.kb-deck::after{content:"";position:absolute;right:18px;top:18px;width:9px;height:9px;border-radius:2px;background:linear-gradient(180deg,#D9D3C5,#C8C1B2);border:1px solid rgba(28,28,26,.28);box-shadow:inset 0 1px 1px rgba(0,0,0,.18)}
+.kb-top{flex:none;display:flex;align-items:stretch;gap:12px;height:88px;margin-bottom:14px;padding-right:18px}
+.kb-readout{flex:1;min-width:0;border-radius:13px;padding:10px 18px;display:flex;flex-direction:column;justify-content:center;gap:4px;color:var(--ivory);
+  background:
+    radial-gradient(circle at 12px 12px,#5C594C 0 1.6px,#151410 2.1px 3.4px,transparent 3.8px) top left no-repeat,
+    radial-gradient(circle at calc(100% - 12px) 12px,#5C594C 0 1.6px,#151410 2.1px 3.4px,transparent 3.8px) top right no-repeat,
+    radial-gradient(circle at 12px calc(100% - 12px),#5C594C 0 1.6px,#151410 2.1px 3.4px,transparent 3.8px) bottom left no-repeat,
+    radial-gradient(circle at calc(100% - 12px) calc(100% - 12px),#5C594C 0 1.6px,#151410 2.1px 3.4px,transparent 3.8px) bottom right no-repeat,
+    repeating-linear-gradient(0deg, transparent 0 3px, rgba(255,255,255,.02) 3px 4px),
+    linear-gradient(180deg,#2A2A24 0%,#1D1D19 100%);
+  background-repeat:no-repeat;
+  border:1px solid #0E0E0C;box-shadow:inset 0 2px 0 rgba(255,255,255,.08),inset 0 0 0 3px #181815,0 0 0 1px rgba(255,255,255,.05)}
+.kb-readout-head{display:flex;align-items:center;justify-content:space-between;padding:0 4px}
+.kb-readout-head .mini-label{color:#938F83;font-size:12px;letter-spacing:.14em}
+.kb-link{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:13px;letter-spacing:.12em;color:#FF8E69}
+.kb-link i{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px rgba(255,75,31,.85)}
+.kb-text{display:flex;align-items:center;padding:0 4px 2px;height:38px;font-size:29px;font-weight:700;color:#F6F2E8;white-space:nowrap;overflow:hidden;letter-spacing:.01em}
+.kb-text .placeholder{color:#6F6B62;font-weight:500;font-size:25px}
+.kb-caret{display:inline-block;width:3px;height:29px;margin-left:4px;border-radius:1px;background:var(--accent-2);animation:caret 1.05s steps(1) infinite;flex:none}
+@keyframes caret{0%,55%{opacity:1}56%,100%{opacity:0}}
+.kb-clear{flex:none;width:118px;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:21px;font-weight:800;
+  background:linear-gradient(180deg,#FCFBF8 0%,#EFECE5 60%,#E4E0D6 100%);border:1px solid var(--line-strong);color:var(--ink);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 4px 0 rgba(28,28,26,.24),0 7px 12px rgba(40,34,20,.08);transition:transform 90ms,box-shadow 90ms}
+.kb-clear .ic{font-size:24px;color:var(--ink-2)}
+.kb-clear:active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 1px 0 rgba(28,28,26,.24)}
+
+.kb-rows{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.kb-row{flex:1;min-height:0;display:grid;gap:8px}
+.kb-row-12{grid-template-columns:repeat(12,1fr)}
+.kb-row-bottom{grid-template-columns:1.28fr 1.28fr 5.04fr 1fr 1fr 1fr 1fr}
+.k{position:relative;min-height:0;display:grid;place-items:center;border-radius:12px;font-size:26px;font-weight:800;letter-spacing:.01em;line-height:1;user-select:none;touch-action:manipulation;
+  background:linear-gradient(180deg,#FCFBF8 0%,#EFECE5 58%,#E3DFD5 100%);color:var(--ink);border:1px solid var(--line-strong);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.86),0 4px 0 rgba(28,28,26,.24),0 7px 12px rgba(40,34,20,.08);
+  transition:transform 80ms,box-shadow 80ms,background 80ms,filter 80ms}
+.k.small{font-size:21px;font-weight:700;letter-spacing:0}
+.k.dark{background:linear-gradient(180deg,#383831 0%,#262621 58%,#1C1C18 100%);color:#F2EFE6;border-color:#11110E;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 0 #0D0D0B,0 7px 12px rgba(20,18,12,.22)}
+.k.dark .ic{font-size:25px;color:#D6D2C7}
+.k.primary{background:linear-gradient(180deg,#FF6439 0%,#F04A1C 58%,#DC3C10 100%);color:var(--accent-ink);border-color:#C9380F;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 0 #A92D09,0 8px 16px rgba(200,60,20,.22);font-size:24px}
+.k.primary .ic{font-size:25px}
+.k:hover{filter:brightness(1.03)}
+.k:active,.k.pressed{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 1px 0 rgba(28,28,26,.22)}
+.k.dark:active,.k.dark.pressed{box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 0 #0D0D0B}
+.k.primary:active,.k.primary.pressed{box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 1px 0 #A92D09}
+.k.dark.on{background:linear-gradient(180deg,#FF6439 0%,#F04A1C 58%,#DC3C10 100%);color:var(--accent-ink);border-color:#C9380F;box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 4px 0 #A92D09}
+.k .sub{font-size:15px;font-weight:600;opacity:.68;margin-left:7px}
+.k.arrow{font-size:28px;font-weight:700}
+
+/* toast */
+.toast{position:absolute;left:50%;bottom:34px;transform:translate(-50%,14px);z-index:80;padding:15px 28px;border-radius:12px;border-left:5px solid var(--accent);background:#1F1F1B;color:var(--ivory);font-size:23px;font-weight:700;letter-spacing:.01em;box-shadow:0 8px 0 rgba(10,10,8,.25),0 16px 28px rgba(20,18,12,.28);opacity:0;pointer-events:none;transition:opacity .16s,transform .2s var(--ease-out);white-space:nowrap;max-width:1080px;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (prefers-reduced-motion:reduce){*{animation-duration:1ms !important;transition-duration:1ms !important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 9.5a14 14 0 0 1 18 0"/><path d="M6.2 13a9.4 9.4 0 0 1 11.6 0"/><path d="M9.3 16.4a4.8 4.8 0 0 1 5.4 0"/><circle cx="12" cy="19.6" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-bt" viewBox="0 0 24 24"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5.5 13.5H11L10 21l7.5-10.5H12L13 3z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-mouse" viewBox="0 0 24 24"><rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 3v6M6.5 10h11"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.4"/><path d="M6 10h.01M9.4 10h.01M12.8 10h.01M16.2 10h.01M19 10h.01M6 13.6h.01M18.4 13.6h.01M9.2 14h5.6"/></symbol>
+  <symbol id="i-focus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.2"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><path d="M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21"/></symbol>
+  <symbol id="i-pointer" viewBox="0 0 24 24"><path d="M5 3.5l13.5 7.3-6.2 1.4-2.6 6.5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-enter" viewBox="0 0 24 24"><path d="M19 5v8.5H7"/><path d="M10.5 10L6.5 13.5l4 3.5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/><circle cx="7" cy="7" r="1.1" fill="currentColor" stroke="none"/><circle cx="7" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="7" cy="17" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M7 7l1 12.5h8L17 7M10 10.5v5.5M14 10.5v5.5"/></symbol>
+</svg>
+
+<header class="page-head">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-bolt"/></svg></span>
+    <div>
+      <p class="eyebrow">DuoGlide · 实用工具 · 方向 B</p>
+      <h1>触控板与自制键盘 <span>UTILITY DECK · TITANIUM INSTRUMENT</span></h1>
+    </div>
+  </div>
+  <div class="head-tools">
+    <a class="backlink" href="B-Titanium.html?demo=control">← 返回主控制台原型</a>
+    <span class="backlink">1280 × 960 · 下屏设计画布</span>
+  </div>
+</header>
+
+<main>
+  <section class="stage-wrap" aria-label="实用工具交互原型：触控板与自制键盘">
+    <div id="stageScale">
+      <div class="stage" id="stage">
+
+        <!-- 顶栏（与 B-Titanium v4 一致；当前页不在三页导航中，故无高亮） -->
+        <header class="console-topbar">
+          <div class="tb-brand">
+            <span class="tb-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-bolt"/></svg></span>
+            <span class="tb-name"><b>DUOGLIDE</b><small>PERFORMANCE CONSOLE</small></span>
+          </div>
+          <nav class="page-nav" aria-label="控制台页面">
+            <button type="button" data-nav="notifs"><span class="pn-idx">01</span>通知</button>
+            <button type="button" data-nav="control"><span class="pn-idx">02</span>控制台</button>
+            <button type="button" data-nav="console"><span class="pn-idx">03</span>全部控制</button>
+          </nav>
+          <div class="tb-right">
+            <div class="tb-clock"><span>18:41</span><small>12月21日 周一</small></div>
+            <div class="tb-status" aria-hidden="true">
+              <span class="tb-chip" title="Wi‑Fi 已连接"><svg class="ic"><use href="#i-wifi"/></svg><i class="led on"></i></span>
+              <span class="tb-chip" title="蓝牙已开启"><svg class="ic"><use href="#i-bt"/></svg><i class="led on"></i></span>
+              <span class="tb-chip dim" title="勿扰关闭"><svg class="ic"><use href="#i-moon"/></svg><i class="led"></i></span>
+            </div>
+            <span class="tb-battery"><span class="bat-bar"><i style="width:96%"></i></span><b>96%</b></span>
+            <button class="ic-btn" id="closeBtn" type="button" aria-label="收起"><svg class="ic"><use href="#i-close"/></svg></button>
+          </div>
+        </header>
+
+        <section class="utility-page">
+          <div class="util-head">
+            <div class="ch-title">
+              <span class="mini-label">UTILITY DECK</span>
+              <h2>实用工具</h2>
+              <p class="panel-sub">触控板控制上屏鼠标 · 自制键盘直输上屏</p>
+            </div>
+            <div class="util-tabs" role="tablist" aria-label="实用工具分页">
+              <button type="button" role="tab" class="on" aria-selected="true" data-util-tab="pad"><svg class="ic"><use href="#i-mouse"/></svg>触控板</button>
+              <button type="button" role="tab" aria-selected="false" data-util-tab="kb"><svg class="ic"><use href="#i-keyboard"/></svg>键盘</button>
+            </div>
+          </div>
+
+          <div class="util-body">
+            <!-- ================= 触控板 ================= -->
+            <div class="util-tab-page" data-util-page="pad" role="tabpanel">
+              <div class="pad-layout">
+                <div class="touchpad" id="touchpad">
+                  <div class="tp-head">
+                    <span class="mini-label">TITANIUM TRACKPAD · UPPER SCREEN POINTER</span>
+                    <span class="tp-live"><i></i>LIVE</span>
+                  </div>
+                  <div class="tp-surface" id="tpSurface">
+                    <span class="tp-corner tl"></span><span class="tp-corner tr"></span><span class="tp-corner bl"></span><span class="tp-corner br"></span>
+                    <div class="tp-axis"></div>
+                    <div class="tp-center">
+                      <span class="tp-mouse-ic"><svg class="ic"><use href="#i-mouse"/></svg></span>
+                      <b>在此滑动 · 移动上屏指针</b>
+                      <small>单指点按 = 左键点击　·　双指滑动 = 滚轮</small>
+                    </div>
+                    <span class="tp-ripple" id="tpRipple"></span>
+                  </div>
+                  <div class="tp-foot">
+                    <span><b>单指点按</b> 左键</span>
+                    <span><b>双指滑动</b> 滚动</span>
+                    <span class="tp-target">上屏 · 1920 × 1080</span>
+                  </div>
+                </div>
+
+                <div class="pad-side">
+                  <div class="click-row">
+                    <button class="pad-key primary" id="btnLeft" type="button"><svg class="ic"><use href="#i-pointer"/></svg>左键<small>单指点按</small></button>
+                    <button class="pad-key" id="btnRight" type="button"><svg class="ic"><use href="#i-menu"/></svg>右键<small>上下文菜单</small></button>
+                  </div>
+
+                  <div class="pad-options">
+                    <div class="opt-row">
+                      <span class="opt-label">指针速度<small>POINTER SPEED</small></span>
+                      <div class="segmented" id="speedSeg">
+                        <button type="button" data-speed="0.65">慢</button>
+                        <button type="button" class="on" data-speed="1">标准</button>
+                        <button type="button" data-speed="1.5">快</button>
+                      </div>
+                    </div>
+                    <div class="opt-row">
+                      <span class="opt-label">自然滚动<small>NATURAL SCROLL</small></span>
+                      <button class="switch on" id="naturalScroll" type="button" role="switch" aria-checked="true" aria-label="自然滚动"><i></i></button>
+                    </div>
+                    <div class="opt-row">
+                      <span class="opt-label">点击反馈<small>HAPTIC FEEDBACK</small></span>
+                      <button class="switch on" id="hapticSwitch" type="button" role="switch" aria-checked="true" aria-label="点击反馈"><i></i></button>
+                    </div>
+                  </div>
+
+                  <div class="gesture-card">
+                    <div class="gesture-head">
+                      <b>手势映射</b>
+                      <span class="mini-label">GESTURE MAP</span>
+                    </div>
+                    <div class="gesture-list">
+                      <div class="g-row"><span class="g-ic"><svg class="ic"><use href="#i-pointer"/></svg></span><div class="g-txt"><b>单指滑动</b><small>移动上屏指针</small></div></div>
+                      <div class="g-row"><span class="g-ic"><svg class="ic"><use href="#i-mouse"/></svg></span><div class="g-txt"><b>单指点按</b><small>左键点击</small></div></div>
+                      <div class="g-row"><span class="g-ic"><svg class="ic"><use href="#i-focus"/></svg></span><div class="g-txt"><b>双指滑动</b><small>滚轮滚动</small></div></div>
+                      <div class="g-row"><span class="g-ic"><svg class="ic"><use href="#i-menu"/></svg></span><div class="g-txt"><b>双指轻点</b><small>右键菜单</small></div></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="util-hint">
+                <svg class="ic"><use href="#i-focus"/></svg>
+                <span><b>单指滑动</b> 移动上屏指针 · <b>单指点按</b> 左键 · <b>双指滑动</b> 滚动上屏 · <b>双指轻点</b> 右键</span>
+              </div>
+            </div>
+
+            <!-- ================= 键盘 ================= -->
+            <div class="util-tab-page" data-util-page="kb" role="tabpanel" hidden>
+              <div class="kb-layout">
+                <div class="kb-deck">
+                  <div class="kb-top">
+                    <div class="kb-readout">
+                      <div class="kb-readout-head">
+                        <span class="mini-label">UPPER INPUT · 直送上屏</span>
+                        <span class="kb-link"><i></i>LIVE</span>
+                      </div>
+                      <div class="kb-text" id="kbText"><span class="placeholder">点击下方按键输入…</span><span class="kb-caret"></span></div>
+                    </div>
+                    <button class="kb-clear" id="kbClear" type="button" aria-label="清空输入"><svg class="ic"><use href="#i-trash"/></svg>清空</button>
+                  </div>
+
+                  <div class="kb-rows" id="kbRows">
+                    <div class="kb-row kb-row-12">
+                      <button class="k dark small" type="button" data-key="ESC">Esc</button>
+                      <button class="k" type="button" data-key="1">1</button>
+                      <button class="k" type="button" data-key="2">2</button>
+                      <button class="k" type="button" data-key="3">3</button>
+                      <button class="k" type="button" data-key="4">4</button>
+                      <button class="k" type="button" data-key="5">5</button>
+                      <button class="k" type="button" data-key="6">6</button>
+                      <button class="k" type="button" data-key="7">7</button>
+                      <button class="k" type="button" data-key="8">8</button>
+                      <button class="k" type="button" data-key="9">9</button>
+                      <button class="k" type="button" data-key="0">0</button>
+                      <button class="k dark" type="button" data-key="BACK" aria-label="退格"><svg class="ic" viewBox="0 0 24 24"><path d="M9 6h10.5A1.5 1.5 0 0 1 21 7.5v9a1.5 1.5 0 0 1-1.5 1.5H9L3.5 12z"/><path d="M12.2 9.5l5 5M17.2 9.5l-5 5"/></svg></button>
+                    </div>
+                    <div class="kb-row kb-row-12">
+                      <button class="k dark small" type="button" data-key="TAB">Tab</button>
+                      <button class="k" type="button" data-key="Q">Q</button>
+                      <button class="k" type="button" data-key="W">W</button>
+                      <button class="k" type="button" data-key="E">E</button>
+                      <button class="k" type="button" data-key="R">R</button>
+                      <button class="k" type="button" data-key="T">T</button>
+                      <button class="k" type="button" data-key="Y">Y</button>
+                      <button class="k" type="button" data-key="U">U</button>
+                      <button class="k" type="button" data-key="I">I</button>
+                      <button class="k" type="button" data-key="O">O</button>
+                      <button class="k" type="button" data-key="P">P</button>
+                      <button class="k" type="button" data-key="\">\</button>
+                    </div>
+                    <div class="kb-row kb-row-12">
+                      <button class="k dark small" type="button" data-key="CAPS">Caps</button>
+                      <button class="k" type="button" data-key="A">A</button>
+                      <button class="k" type="button" data-key="S">S</button>
+                      <button class="k" type="button" data-key="D">D</button>
+                      <button class="k" type="button" data-key="F">F</button>
+                      <button class="k" type="button" data-key="G">G</button>
+                      <button class="k" type="button" data-key="H">H</button>
+                      <button class="k" type="button" data-key="J">J</button>
+                      <button class="k" type="button" data-key="K">K</button>
+                      <button class="k" type="button" data-key="L">L</button>
+                      <button class="k" type="button" data-key=";">;</button>
+                      <button class="k" type="button" data-key="'">'</button>
+                    </div>
+                    <div class="kb-row kb-row-12">
+                      <button class="k dark small" type="button" data-key="SHIFT">Shift</button>
+                      <button class="k" type="button" data-key="Z">Z</button>
+                      <button class="k" type="button" data-key="X">X</button>
+                      <button class="k" type="button" data-key="C">C</button>
+                      <button class="k" type="button" data-key="V">V</button>
+                      <button class="k" type="button" data-key="B">B</button>
+                      <button class="k" type="button" data-key="N">N</button>
+                      <button class="k" type="button" data-key="M">M</button>
+                      <button class="k" type="button" data-key=",">,</button>
+                      <button class="k" type="button" data-key=".">.</button>
+                      <button class="k" type="button" data-key="/">/</button>
+                      <button class="k primary" type="button" data-key="ENTER"><svg class="ic"><use href="#i-enter"/></svg>回车</button>
+                    </div>
+                    <div class="kb-row kb-row-bottom">
+                      <button class="k dark small" type="button" data-key="CTRL">Ctrl</button>
+                      <button class="k dark small" type="button" data-key="ALT">Alt</button>
+                      <button class="k" type="button" data-key="SPACE">空格</button>
+                      <button class="k dark arrow" type="button" data-key="LEFT" aria-label="左方向键">←</button>
+                      <button class="k dark arrow" type="button" data-key="UP" aria-label="上方向键">↑</button>
+                      <button class="k dark arrow" type="button" data-key="DOWN" aria-label="下方向键">↓</button>
+                      <button class="k dark arrow" type="button" data-key="RIGHT" aria-label="右方向键">→</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="util-hint">
+                  <svg class="ic"><use href="#i-focus"/></svg>
+                  <span><b>点击按键输入</b> · Shift / Caps 切换大小写 · ⌫ 退格 · Enter 回车 · 文本直送上屏</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="toast" id="toast" role="status"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var stage = $('#stage');
+  var stageScale = $('#stageScale');
+
+  /* ---------- stage scaling ---------- */
+  var scale = 1;
+  function fitStage() {
+    var avail = stageScale.parentElement.clientWidth;
+    scale = Math.min(1, avail / 1280);
+    stage.style.transform = 'scale(' + scale + ')';
+    stageScale.style.width = (1280 * scale) + 'px';
+    stageScale.style.height = (960 * scale) + 'px';
+  }
+  window.addEventListener('resize', fitStage);
+  fitStage();
+
+  /* ---------- toast ---------- */
+  var toastEl = $('#toast');
+  var toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1900);
+  }
+
+  /* ---------- topbar navigation（回到 B-Titanium 原型） ---------- */
+  var NAV_DEMO = { notifs: 'notifs', control: 'control', console: 'console' };
+  $$('.page-nav button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var mode = b.dataset.nav;
+      if (mode === 'console') { location.href = 'B-Titanium.html?demo=console'; return; }
+      if (mode === 'notifs') { location.href = 'B-Titanium.html?demo=notifs'; return; }
+      location.href = 'B-Titanium.html?demo=control';
+    });
+  });
+  $('#closeBtn').addEventListener('click', function () { showToast('已收起控制台'); });
+
+  /* ---------- 标签切换 ---------- */
+  var utilTab = 'pad';
+  function setUtilTab(tab) {
+    if (tab === utilTab) return;
+    utilTab = tab;
+    $$('.util-tabs button').forEach(function (b) {
+      var on = b.dataset.utilTab === tab;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    $$('.util-tab-page').forEach(function (p) {
+      var on = p.dataset.utilPage === tab;
+      p.hidden = !on;
+    });
+  }
+  $$('.util-tabs button').forEach(function (b) {
+    b.addEventListener('click', function () { setUtilTab(b.dataset.utilTab); });
+  });
+
+  /* ======================= 触控板交互 ======================= */
+  var touchpad = $('#touchpad');
+  var tpSurface = $('#tpSurface');
+  var tpRipple = $('#tpRipple');
+  var speedFactor = 1;
+  var naturalScroll = true;
+  var hapticOn = true;
+  var drag = { active: false, id: -1, lastX: 0, lastY: 0, moved: 0 };
+
+  function leftClick() {
+    showToast(hapticOn ? '左键点击 · 上屏（震动反馈）' : '左键点击 · 上屏');
+  }
+  function rightClick() {
+    showToast('右键菜单 · 上屏');
+  }
+
+  tpSurface.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    try { tpSurface.setPointerCapture(e.pointerId); } catch (_) {}
+    drag.active = true; drag.id = e.pointerId;
+    drag.lastX = e.clientX; drag.lastY = e.clientY; drag.moved = 0;
+    touchpad.classList.add('active');
+    var r = tpSurface.getBoundingClientRect();
+    tpRipple.style.left = ((e.clientX - r.left) / (r.width || 1) * 100) + '%';
+    tpRipple.style.top = ((e.clientY - r.top) / (r.height || 1) * 100) + '%';
+    tpRipple.classList.remove('show'); void tpRipple.offsetWidth; tpRipple.classList.add('show');
+  });
+
+  tpSurface.addEventListener('pointermove', function (e) {
+    if (!drag.active || e.pointerId !== drag.id) return;
+    drag.moved += Math.abs(e.clientX - drag.lastX) + Math.abs(e.clientY - drag.lastY);
+    drag.lastX = e.clientX; drag.lastY = e.clientY;
+  });
+
+  function endDrag(e) {
+    if (!drag.active || e.pointerId !== drag.id) return;
+    drag.active = false;
+    touchpad.classList.remove('active');
+    if (e.type === 'pointerup' && drag.moved < 10) leftClick();
+  }
+  tpSurface.addEventListener('pointerup', endDrag);
+  tpSurface.addEventListener('pointercancel', endDrag);
+
+  $('#btnLeft').addEventListener('click', leftClick);
+  $('#btnRight').addEventListener('click', rightClick);
+
+  $$('#speedSeg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      $$('#speedSeg button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      speedFactor = Number(b.dataset.speed) || 1;
+      showToast('指针速度 · ' + b.textContent);
+    });
+  });
+  $('#naturalScroll').addEventListener('click', function () {
+    naturalScroll = !naturalScroll;
+    this.classList.toggle('on', naturalScroll);
+    this.setAttribute('aria-checked', naturalScroll ? 'true' : 'false');
+    showToast('自然滚动 · ' + (naturalScroll ? '开启' : '关闭'));
+  });
+  $('#hapticSwitch').addEventListener('click', function () {
+    hapticOn = !hapticOn;
+    this.classList.toggle('on', hapticOn);
+    this.setAttribute('aria-checked', hapticOn ? 'true' : 'false');
+    showToast('点击反馈 · ' + (hapticOn ? '开启' : '关闭'));
+  });
+
+  /* ======================= 键盘交互 ======================= */
+  var kbText = $('#kbText');
+  var kbValue = '';
+  var shiftOn = false, capsOn = false;
+
+  function renderKb() {
+    var ph = kbText.querySelector('.placeholder');
+    var caret = kbText.querySelector('.kb-caret');
+    if (!kbValue) {
+      kbText.innerHTML = '<span class="placeholder">点击下方按键输入…</span><span class="kb-caret"></span>';
+      return;
+    }
+    kbText.textContent = kbValue;
+    var c = document.createElement('span');
+    c.className = 'kb-caret';
+    kbText.appendChild(c);
+    kbText.scrollLeft = kbText.scrollWidth;
+  }
+
+  function pressKey(btn) {
+    var k = btn.dataset.key;
+    if (!k) return;
+    if (k === 'SHIFT') {
+      shiftOn = !shiftOn;
+      btn.classList.toggle('on', shiftOn);
+      showToast('Shift · ' + (shiftOn ? '大写开启' : '小写'));
+      return;
+    }
+    if (k === 'CAPS') {
+      capsOn = !capsOn;
+      btn.classList.toggle('on', capsOn);
+      showToast('Caps · 大写锁定' + (capsOn ? '开启' : '关闭'));
+      return;
+    }
+    if (k === 'BACK') {
+      kbValue = kbValue.slice(0, -1); renderKb(); return;
+    }
+    if (k === 'SPACE') { kbValue += ' '; renderKb(); return; }
+    if (k === 'ENTER') { showToast('回车已发送到上屏'); pulseKbFeedback(); return; }
+    if (k === 'ESC') { showToast('Esc · 取消 / 返回'); return; }
+    if (k === 'TAB') { kbValue += '  '; renderKb(); return; }
+    if (k === 'CTRL') { showToast('Ctrl · 组合键修饰'); return; }
+    if (k === 'ALT') { showToast('Alt · 组合键修饰'); return; }
+    if (k === 'LEFT' || k === 'UP' || k === 'DOWN' || k === 'RIGHT') {
+      var map = { LEFT: '←', UP: '↑', DOWN: '↓', RIGHT: '→' };
+      showToast('方向键 ' + map[k] + ' · 上屏光标移动');
+      return;
+    }
+    var ch = k;
+    if (/^[A-Z]$/.test(k)) ch = (shiftOn !== capsOn) ? k.toUpperCase() : k.toLowerCase();
+    if (kbValue.length >= 42) return;
+    kbValue += ch;
+    renderKb();
+    if (shiftOn && !capsOn) { shiftOn = false; var sb = $('[data-key="SHIFT"]'); if (sb) sb.classList.remove('on'); }
+  }
+  function pulseKbFeedback() {
+    var rd = $('.kb-readout');
+    rd.animate([{ boxShadow: 'inset 0 0 0 3px #181815, 0 0 0 2px rgba(255,75,31,.75)' }, { boxShadow: 'inset 0 0 0 3px #181815, 0 0 0 1px rgba(255,255,255,.05)' }], { duration: 280, easing: 'ease-out' });
+  }
+
+  $$('#kbRows .k').forEach(function (btn) {
+    btn.addEventListener('pointerdown', function () { btn.classList.add('pressed'); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) {
+      btn.addEventListener(ev, function () { btn.classList.remove('pressed'); });
+    });
+    btn.addEventListener('click', function () { pressKey(btn); });
+  });
+  $('#kbClear').addEventListener('click', function () {
+    kbValue = '';
+    shiftOn = false; capsOn = false;
+    $$('#kbRows .k.on').forEach(function (b) { b.classList.remove('on'); });
+    renderKb();
+    showToast('输入已清空');
+  });
+
+})();
+</script>
+</body>
+</html>
