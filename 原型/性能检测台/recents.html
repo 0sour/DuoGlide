@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>最近任务 · DuoGlide</title>
+<meta name="dsh-design" content="app 1280x960">
+<meta name="dsh-states" content="default:最近任务轮播, empty:无任务空态">
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* ==========================================================================
+   DuoGlide · 最近任务（Task Switcher & Recent Apps Dock）
+   Android 16 Material 3 Expressive · 1280×960 下屏画布
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg-backdrop);
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 1.4;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition: background var(--dur-mid) var(--ease);
+}
+
+a { color: inherit; text-decoration: none; }
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: inherit;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+[hidden] { display: none !important; }
+:where(a, button):focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.ic {
+  width: 24px; height: 24px;
+  display: block; flex: none;
+  fill: none; stroke: currentColor;
+  stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round;
+}
+.ic-fill { fill: currentColor; stroke: none; }
+
+/* ---------------- 舞台（1280×960） ---------------- */
+.stage {
+  position: relative;
+  flex: none;
+  width: 1280px;
+  height: 960px;
+  background: var(--surface);
+  border-radius: var(--r-stage);
+  overflow: clip;
+  box-shadow: var(--shadow-stage);
+  transform-origin: center center;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 36px 24px;
+  transition: background var(--dur-mid) var(--ease), color var(--dur-mid) var(--ease);
+}
+
+/* ---------------- 顶栏（72px） ---------------- */
+.topbar {
+  flex: none;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  position: relative;
+  z-index: 20;
+}
+
+.head-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.brand-mark {
+  width: 48px; height: 48px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, var(--primary), var(--hero-bg-2));
+  color: var(--on-primary);
+  display: grid; place-items: center;
+  box-shadow: 0 4px 12px rgba(0, 107, 80, 0.24), inset 0 1px 0 rgba(255,255,255,0.24);
+  flex: none;
+}
+.brand-mark .ic { width: 25px; height: 25px; }
+.title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  min-width: 0;
+}
+h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.head-sub {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.pill-btn {
+  height: 52px;
+  padding: 0 22px;
+  border-radius: var(--r-pill);
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+  border: 1px solid var(--hairline);
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 20px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease-spring), color var(--dur-fast) var(--ease);
+}
+.pill-btn .ic { width: 22px; height: 22px; }
+.pill-btn:hover { background: var(--secondary-container); color: var(--on-secondary-container); }
+.pill-btn:active { transform: scale(0.95); }
+
+.pill-btn.tonal-danger {
+  background: var(--surface-container);
+  color: var(--on-surface);
+}
+.pill-btn.tonal-danger:hover {
+  background: var(--error-container);
+  color: var(--on-error-container);
+}
+html[data-theme="dark"] .pill-btn.tonal-danger:hover {
+  background: rgba(255, 138, 128, 0.20);
+  color: #FFB4AB;
+}
+
+.pill-btn.primary {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: transparent;
+  box-shadow: var(--shadow-pill);
+}
+.pill-btn.primary:hover { background: var(--primary-hover); color: var(--on-primary); }
+
+.circle-btn {
+  width: 52px; height: 52px;
+  border-radius: 50%;
+  background: var(--surface-container-high);
+  border: 1px solid var(--hairline);
+  color: var(--on-surface-variant);
+  display: grid; place-items: center;
+  flex: none;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease-spring);
+}
+.circle-btn:hover { background: var(--secondary-container); color: var(--on-secondary-container); }
+.circle-btn:active { transform: scale(0.92); }
+.circle-btn:disabled { opacity: 0.36; pointer-events: none; }
+.circle-btn .ic { width: 24px; height: 24px; }
+
+/* ---------------- 轮播舞台 ---------------- */
+.carousel-area {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+}
+
+.carousel-stage {
+  position: relative;
+  width: 100%;
+  height: 572px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: pan-y;
+  cursor: grab;
+  overflow: visible;
+}
+.carousel-stage.is-dragging { cursor: grabbing; }
+
+.task-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 500px;
+  height: 548px;
+  margin-left: -250px;
+  margin-top: -274px;
+  border-radius: 34px;
+  background: var(--surface-container-lowest);
+  border: 1.5px solid var(--outline-variant);
+  box-shadow: var(--shadow-card);
+  padding: 20px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  will-change: transform, opacity;
+  transition: transform 340ms cubic-bezier(0.22, 1.08, 0.36, 1),
+              opacity 260ms var(--ease),
+              border-color 220ms var(--ease),
+              box-shadow 260ms var(--ease);
+}
+.carousel-stage.is-dragging .task-card {
+  transition: border-color 180ms var(--ease), box-shadow 180ms var(--ease);
+}
+.task-card.is-active {
+  z-index: 10;
+  border-width: 2.5px;
+  border-color: var(--primary);
+  box-shadow: 0 24px 56px rgba(0, 107, 80, 0.18), 0 4px 16px rgba(16, 30, 22, 0.06), var(--card-sheen);
+}
+html[data-theme="dark"] .task-card.is-active {
+  box-shadow: 0 26px 64px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(107, 224, 180, 0.22), var(--card-sheen);
+}
+.task-card:not(.is-active) {
+  cursor: pointer;
+  background: var(--surface-container-low);
+  box-shadow: 0 8px 24px rgba(14, 28, 20, 0.06);
+}
+.task-card:not(.is-active):hover {
+  border-color: var(--outline);
+}
+.task-card.is-closing {
+  transform: translate3d(0, -140px, 0) scale(0.84) !important;
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+/* 卡片头部：图标 + 名称 + 屏幕徽标 */
+.card-head {
+  flex: none;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.app-icon-tile {
+  width: 56px; height: 56px;
+  border-radius: 18px;
+  display: grid; place-items: center;
+  flex: none;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 4px 10px rgba(0,0,0,0.08);
+}
+.app-icon-tile .ic { width: 28px; height: 28px; stroke-width: 2.1; }
+.card-title-box {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.card-name {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-meta {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--on-surface-variant);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.screen-pill {
+  flex: none;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 20px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.screen-pill .ic { width: 18px; height: 18px; }
+.screen-pill.is-top {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.screen-pill.is-bottom {
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+}
+
+/* TaskSnapshot 缩略图区域 */
+.card-shot {
+  flex: 1;
+  min-height: 0;
+  border-radius: 22px;
+  overflow: hidden;
+  position: relative;
+  border: 1px solid var(--hairline);
+  background: var(--surface-container);
+  display: block;
+  width: 100%;
+  cursor: pointer;
+}
+.card-shot svg.thumb-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.shot-active-tag {
+  position: absolute;
+  left: 14px; bottom: 14px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  background: rgba(12, 24, 18, 0.72);
+  color: #E8FDF4;
+  border: 1px solid rgba(255,255,255,0.18);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 700;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 200ms var(--ease), transform 200ms var(--ease);
+}
+.shot-active-tag .dot {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: #6BE0B4;
+}
+.task-card.is-active .shot-active-tag {
+  opacity: 1;
+  transform: none;
+}
+
+/* M3 Expressive 联结操作条 */
+.card-actions {
+  flex: none;
+  height: 60px;
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  visibility: hidden;
+  pointer-events: none;
+}
+.task-card.is-active .card-actions {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.act-btn {
+  height: 60px;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 21px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease),
+              border-radius 220ms var(--ease-spring),
+              transform var(--dur-fast) var(--ease-spring),
+              color var(--dur-fast) var(--ease);
+}
+.act-btn:active { transform: scale(0.95); }
+.act-btn .ic { width: 22px; height: 22px; }
+
+.act-open {
+  flex: 1.1;
+  border-radius: 26px 14px 14px 26px;
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--shadow-pill);
+}
+.act-open:hover { background: var(--primary-hover); border-radius: var(--r-pill); }
+
+.act-move {
+  flex: 1.3;
+  border-radius: 14px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+.act-move:hover { filter: brightness(0.96); border-radius: 22px; }
+
+.act-close {
+  width: 64px;
+  flex: none;
+  border-radius: 14px 26px 26px 14px;
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+}
+.act-close:hover {
+  background: var(--error-container);
+  color: var(--on-error-container);
+  border-radius: var(--r-pill);
+}
+html[data-theme="dark"] .act-close:hover {
+  background: rgba(255, 138, 128, 0.22);
+  color: #FFB4AB;
+}
+
+/* ---------------- 轮播分页控制条 ---------------- */
+.pager-bar {
+  flex: none;
+  height: 54px;
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.pager-center {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.pager-dots {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+.pager-dot {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+}
+.pager-dot::after {
+  content: "";
+  width: 12px; height: 12px;
+  border-radius: var(--r-pill);
+  background: var(--surface-container-highest);
+  transition: width 260ms var(--ease-spring), background 200ms var(--ease);
+}
+.pager-dot.is-active::after {
+  width: 36px;
+  background: var(--primary);
+}
+.pager-hint {
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--on-surface-muted);
+  white-space: nowrap;
+}
+
+/* ---------------- 空态 ---------------- */
+.empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 16px;
+}
+.empty-badge {
+  width: 112px; height: 112px;
+  border-radius: 34px;
+  background: var(--surface-container);
+  border: 1px solid var(--hairline);
+  color: var(--primary);
+  display: grid; place-items: center;
+  box-shadow: var(--shadow-card);
+}
+.empty-badge .ic { width: 52px; height: 52px; stroke-width: 1.9; }
+.empty-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.empty-desc {
+  margin: 0;
+  font-size: 21px;
+  color: var(--on-surface-variant);
+}
+.empty-actions {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* ---------------- 底部最近应用 Dock（112px） ---------------- */
+.dock {
+  flex: none;
+  height: 112px;
+  margin-top: 14px;
+  border-radius: 34px;
+  background: var(--surface-container-low);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-card);
+  padding: 0 20px 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.dock-label {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  flex: none;
+}
+.dock-sep {
+  width: 1px; height: 42px;
+  background: var(--outline-variant);
+  flex: none;
+}
+.dock-apps {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.dock-app {
+  position: relative;
+  width: 72px; height: 72px;
+  border-radius: 22px;
+  display: grid; place-items: center;
+  flex: none;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.34), 0 4px 12px rgba(0,0,0,0.08);
+  transition: transform var(--dur-fast) var(--ease-spring), box-shadow var(--dur-fast) var(--ease);
+}
+.dock-app:hover {
+  transform: translateY(-4px) scale(1.05);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 10px 20px rgba(0,0,0,0.14);
+}
+.dock-app:active { transform: scale(0.93); }
+.dock-app .ic { width: 32px; height: 32px; stroke-width: 2.1; }
+.dock-run-dot {
+  position: absolute;
+  right: -2px; bottom: -2px;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: #14B87A;
+  border: 3.5px solid var(--surface-container-low);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+}
+
+.dock-drawer-btn {
+  flex: none;
+  height: 72px;
+  padding: 0 26px;
+  border-radius: 24px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border: 1px solid var(--hairline);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease-spring), border-radius 220ms var(--ease-spring);
+}
+.dock-drawer-btn .ic { width: 26px; height: 26px; }
+.dock-drawer-btn:hover {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-radius: var(--r-pill);
+}
+.dock-drawer-btn:active { transform: scale(0.95); }
+
+/* ---------------- 应用图标色板 ---------------- */
+.ic-genshin { background: linear-gradient(145deg, #2D7A8E, #1B4965); color: #E4F8FF; }
+.ic-retro   { background: linear-gradient(145deg, #2B8A68, #14533E); color: #E2FFF3; }
+.ic-bili    { background: linear-gradient(145deg, #E86A92, #C7436F); color: #FFF0F5; }
+.ic-music   { background: linear-gradient(145deg, #21A66E, #0D7048); color: #E8FFF4; }
+.ic-chrome  { background: linear-gradient(145deg, #3B82C4, #20548A); color: #EBF5FF; }
+.ic-moon    { background: linear-gradient(145deg, #5267B8, #30418A); color: #EEF1FF; }
+.ic-wechat  { background: linear-gradient(145deg, #34A853, #1D7A36); color: #EEFFEE; }
+.ic-files   { background: linear-gradient(145deg, #D98A2B, #A65E0F); color: #FFF6E8; }
+
+/* ---------------- Snackbar ---------------- */
+.snackbar {
+  position: absolute;
+  left: 50%;
+  bottom: 146px;
+  transform: translate(-50%, 16px);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 60;
+  height: 52px;
+  padding: 0 24px;
+  border-radius: var(--r-pill);
+  background: #1B2721;
+  color: #EFF9F3;
+  font-size: 20px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  transition: opacity 200ms var(--ease), transform 220ms var(--ease-spring);
+  white-space: nowrap;
+}
+html[data-theme="dark"] .snackbar { background: #E3EFE8; color: #111A15; }
+.snackbar.is-show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <!-- ============ 顶栏 ============ -->
+  <header class="topbar">
+    <div class="head-left">
+      <a class="brand-mark" href="index.html" title="返回性能检测台" aria-label="返回性能检测台">
+        <svg class="ic"><use href="#i-layers"/></svg>
+      </a>
+      <div class="title-group">
+        <h1>最近任务</h1>
+        <span class="head-sub" id="subSummary">5 个运行中 · 上屏 3 / 下屏 2</span>
+      </div>
+    </div>
+
+    <div class="head-right">
+      <a class="pill-btn" href="drawer.html" id="topDrawerBtn">
+        <svg class="ic"><use href="#i-apps"/></svg>
+        <span>应用抽屉</span>
+      </a>
+      <button class="pill-btn tonal-danger" id="clearAllBtn" type="button">
+        <svg class="ic"><use href="#i-clear"/></svg>
+        <span>全部关闭</span>
+      </button>
+      <button class="circle-btn" id="themeBtn" type="button" aria-label="切换浅色或深色主题" title="切换深浅主题">
+        <svg class="ic"><use id="themeIcon" href="#i-moon"/></svg>
+      </button>
+      <a class="circle-btn" href="index.html" aria-label="返回控制中心" title="返回控制中心">
+        <svg class="ic"><use href="#i-close"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <!-- ============ 轮播区 ============ -->
+  <main class="carousel-area" id="carouselArea">
+    <div class="carousel-stage" id="carouselStage" role="region" aria-label="最近任务卡片轮播"></div>
+
+    <div class="pager-bar" id="pagerBar">
+      <button class="circle-btn" id="prevBtn" type="button" aria-label="上一个任务">
+        <svg class="ic"><use href="#i-chev-left"/></svg>
+      </button>
+      <div class="pager-center">
+        <div class="pager-dots" id="pagerDots" role="tablist" aria-label="任务索引"></div>
+        <span class="pager-hint">左右滑动或点击两侧卡片切换 · 点中央卡片打开</span>
+      </div>
+      <button class="circle-btn" id="nextBtn" type="button" aria-label="下一个任务">
+        <svg class="ic"><use href="#i-chev-right"/></svg>
+      </button>
+    </div>
+
+    <!-- 空态 -->
+    <div class="empty-state" id="emptyState" hidden>
+      <div class="empty-badge"><svg class="ic"><use href="#i-layers"/></svg></div>
+      <h2 class="empty-title">没有最近任务</h2>
+      <p class="empty-desc">打开应用后会显示在这里，支持快速切换、关闭或移至另一块屏。</p>
+      <div class="empty-actions">
+        <a class="pill-btn primary" href="index.html">
+          <svg class="ic"><use href="#i-home"/></svg>
+          <span>回到控制中心</span>
+        </a>
+        <button class="pill-btn" id="restoreBtn" type="button">
+          <svg class="ic"><use href="#i-refresh"/></svg>
+          <span>恢复示例任务</span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============ 最近应用 Dock ============ -->
+  <footer class="dock" aria-label="最近应用 Dock">
+    <span class="dock-label">最近应用</span>
+    <span class="dock-sep" aria-hidden="true"></span>
+    <div class="dock-apps" id="dockApps"></div>
+    <a class="dock-drawer-btn" href="drawer.html">
+      <svg class="ic"><use href="#i-apps"/></svg>
+      <span>全部应用</span>
+    </a>
+  </footer>
+
+  <div class="snackbar" id="snackbar" role="status" aria-live="polite"></div>
+</div>
+
+<!-- ============ 图标集 ============ -->
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+  <defs>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+    <symbol id="i-apps" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-clear" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4.8c0-.4.4-.8.8-.8h4.4c.4 0 .8.4.8.8V7"/><path d="M6.5 7 7.4 19a2 2 0 0 0 2 1.8h5.2a2 2 0 0 0 2-1.8L17.5 7"/><path d="M10 11.5v5"/><path d="M14 11.5v5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.7 4.7l1.6 1.6M17.7 17.7l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.7 19.3l1.6-1.6M17.7 6.3l1.6-1.6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></symbol>
+    <symbol id="i-chev-left" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+    <symbol id="i-chev-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="7" rx="2"/><rect x="4" y="13.5" width="16" height="7" rx="2"/><path d="M12 10.5v3"/></symbol>
+    <symbol id="i-screen-top" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="7.5" rx="2" fill="currentColor" stroke="none"/><rect x="4" y="13.5" width="16" height="7" rx="2"/></symbol>
+    <symbol id="i-screen-bot" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7.5" rx="2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.8 12 4l8 6.8V19a1.8 1.8 0 0 1-1.8 1.8H5.8A1.8 1.8 0 0 1 4 19z"/><path d="M9.5 20.8v-6.3h5v6.3"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4.5v5h-5"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.2 14.3 9.7 20.8 12l-6.5 2.3L12 20.8l-2.3-6.5L3.2 12l6.5-2.3z"/></symbol>
+    <symbol id="i-gamepad" viewBox="0 0 24 24"><rect x="2.8" y="6.8" width="18.4" height="10.8" rx="5.2"/><path d="M7.8 10v4.4M5.6 12.2H10"/><circle cx="15.5" cy="11" r="1" class="ic-fill"/><circle cx="17.8" cy="13.2" r="1" class="ic-fill"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12.5" rx="3"/><path d="m8.5 3.8 2.5 2.2M15.5 3.8 13 6"/><path d="m10.5 10.2 4.2 2.2-4.2 2.2z" class="ic-fill"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.5V6.5l10-2v11"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.8 12h16.4"/><path d="M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z"/></symbol>
+    <symbol id="i-stream" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="11.5" rx="2.5"/><path d="M8.5 20h7M12 16.5V20"/><path d="m10.3 8.8 4.4 2-4.4 2z" class="ic-fill"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 18.5 6.3 15A7.6 7.6 0 1 1 12 19.6a8.2 8.2 0 0 1-3.3-.7z"/><circle cx="9.2" cy="11.6" r="1" class="ic-fill"/><circle cx="14.8" cy="11.6" r="1" class="ic-fill"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4.2l2 2.2h6.8a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
+  </defs>
+</svg>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+
+  /* ---------------- 视口等比缩放 ---------------- */
+  function fitStage() {
+    const s = Math.min(1, window.innerWidth / 1280, window.innerHeight / 960);
+    $("#stage").style.transform = s < 1 ? `scale(${s})` : "none";
+  }
+  window.addEventListener("resize", fitStage);
+  fitStage();
+
+  /* ---------------- 主题持久化 ---------------- */
+  function applyTheme(mode, quiet) {
+    const isDark = mode === "dark";
+    document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+    $("#themeIcon").setAttribute("href", isDark ? "#i-sun" : "#i-moon");
+    try { localStorage.setItem("duoglide-theme", isDark ? "dark" : "light"); } catch (_) {}
+    if (!quiet) toast(isDark ? "已切换至夜间深色主题" : "已切换至日间浅色主题");
+  }
+  try {
+    const _qs = new URLSearchParams(location.search);
+    const saved = _qs.get("theme") || localStorage.getItem("duoglide-theme");
+    if (saved === "dark" || saved === "light") applyTheme(saved, true);
+    const savedPalette = _qs.get("palette") || localStorage.getItem("duoglide-palette");
+    if (savedPalette) document.documentElement.setAttribute("data-palette", savedPalette);
+  } catch (_) {}
+  $("#themeBtn").addEventListener("click", () => {
+    applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark", false);
+  });
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = $("#snackbar");
+    el.textContent = msg;
+    el.classList.add("is-show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("is-show"), 2000);
+  }
+
+  /* ---------------- 真实感 TaskSnapshot 缩略图模板 ---------------- */
+  const THUMBS = {
+    genshin: `<svg class="thumb-svg" viewBox="0 0 480 320" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#194E6E"/><stop offset="55%" stop-color="#4B9AB5"/><stop offset="100%" stop-color="#B9E3DF"/></linearGradient>
+        <linearGradient id="gHill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1A6E56"/><stop offset="100%" stop-color="#0D3D31"/></linearGradient>
+      </defs>
+      <rect width="480" height="320" fill="url(#gSky)"/>
+      <circle cx="356" cy="84" r="34" fill="#FFF4C8" opacity="0.88"/>
+      <path d="M0 218 Q95 142 195 190 T390 165 T480 198 L480 320 L0 320 Z" fill="#2A7A68" opacity="0.55"/>
+      <path d="M0 245 Q120 185 250 226 T480 205 L480 320 L0 320 Z" fill="url(#gHill)"/>
+      <circle cx="42" cy="48" r="24" fill="rgba(12,26,22,0.52)" stroke="#A7F3D0" stroke-width="2"/>
+      <circle cx="42" cy="48" r="5" fill="#6BE0B4"/>
+      <rect x="148" y="274" width="184" height="10" rx="5" fill="rgba(0,0,0,0.45)"/>
+      <rect x="148" y="274" width="142" height="10" rx="5" fill="#6BE0B4"/>
+      <rect x="384" y="226" width="68" height="22" rx="11" fill="rgba(12,26,22,0.56)"/>
+      <text x="418" y="242" text-anchor="middle" fill="#D5FCE9" font-family="Outfit,sans-serif" font-size="13" font-weight="700">60 FPS</text>
+    </svg>`,
+    retro: `<svg class="thumb-svg" viewBox="0 0 480 320" preserveAspectRatio="xMidYMid slice">
+      <rect width="480" height="320" fill="#121C18"/>
+      <rect x="52" y="26" width="376" height="268" rx="14" fill="#1A3A2B" stroke="#3E7A5D" stroke-width="3"/>
+      <rect x="74" y="48" width="332" height="224" rx="8" fill="#89B866"/>
+      <rect x="74" y="210" width="332" height="62" fill="#4E7A3E"/>
+      <rect x="122" y="156" width="36" height="54" rx="4" fill="#224229"/>
+      <rect x="268" y="136" width="84" height="30" rx="6" fill="#2E5734"/>
+      <rect x="292" y="108" width="36" height="28" rx="4" fill="#1C3822"/>
+      <rect x="92" y="64" width="110" height="14" rx="4" fill="#224229" opacity="0.65"/>
+      <text x="240" y="252" text-anchor="middle" fill="#E6F7D8" font-family="Outfit,sans-serif" font-size="15" font-weight="800" letter-spacing="2">GBA · 120 HZ</text>
+    </svg>`,
+    bili: `<svg class="thumb-svg" viewBox="0 0 480 320" preserveAspectRatio="xMidYMid slice">
+      <rect width="480" height="320" fill="#1B1F24"/>
+      <rect x="0" y="0" width="480" height="216" fill="#2A3342"/>
+      <circle cx="240" cy="108" r="32" fill="rgba(255,255,255,0.16)"/>
+      <polygon points="232,94 256,108 232,122" fill="#FFFFFF"/>
+      <rect x="20" y="192" width="440" height="6" rx="3" fill="rgba(255,255,255,0.2)"/>
+      <rect x="20" y="192" width="276" height="6" rx="3" fill="#FB7299"/>
+      <rect x="20" y="234" width="230" height="18" rx="6" fill="rgba(255,255,255,0.82)"/>
+      <rect x="20" y="264" width="144" height="12" rx="6" fill="rgba(255,255,255,0.34)"/>
+      <rect x="348" y="238" width="112" height="36" rx="18" fill="#FB7299"/>
+      <text x="404" y="262" text-anchor="middle" fill="#FFF" font-family="Noto Sans SC,sans-serif" font-size="15" font-weight="700">追番中</text>
+    </svg>`,
+    music: `<svg class="thumb-svg" viewBox="0 0 480 320" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="mBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#11382B"/><stop offset="100%" stop-color="#0B1F18"/></linearGradient>
+      </defs>
+      <rect width="480" height="320" fill="url(#mBg)"/>
+      <rect x="36" y="48" width="156" height="156" rx="26" fill="#1F8A64"/>
+      <circle cx="114" cy="126" r="46" fill="#0B3B2B" stroke="#9CF2CF" stroke-width="4"/>
+      <circle cx="114" cy="126" r="12" fill="#9CF2CF"/>
+      <rect x="218" y="68" width="210" height="22" rx="8" fill="#E8FFF4"/>
+      <rect x="218" y="106" width="140" height="14" rx="7" fill="rgba(200,248,228,0.52)"/>
+      <rect x="218" y="148" width="196" height="10" rx="5" fill="rgba(255,255,255,0.16)"/>
+      <rect x="218" y="148" width="128" height="10" rx="5" fill="#6BE0B4"/>
+      <g fill="#6BE0B4" opacity="0.72">
+        <rect x="44" y="246" width="10" height="30" rx="5"/><rect x="66" y="232" width="10" height="44" rx="5"/>
+        <rect x="88" y="252" width="10" height="24" rx="5"/><rect x="110" y="224" width="10" height="52" rx="5"/>
+        <rect x="132" y="240" width="10" height="36" rx="5"/><rect x="154" y="234" width="10" height="42" rx="5"/>
+        <rect x="176" y="250" width="10" height="26" rx="5"/>
+      </g>
+    </svg>`,
+    chrome: `<svg class="thumb-svg" viewBox="0 0 480 320" preserveAspectRatio="xMidYMid slice">
+      <rect width="480" height="320" fill="#F4F8F5"/>
+      <rect x="0" y="0" width="480" height="52" fill="#E2ECE6"/>
+      <rect x="24" y="12" width="320" height="28" rx="14" fill="#FFFFFF"/>
+      <rect x="28" y="76" width="260" height="22" rx="6" fill="#1D2B24"/>
+      <rect x="28" y="114" width="424" height="14" rx="5" fill="#92A39A"/>
+      <rect x="28" y="140" width="388" height="14" rx="5" fill="#B0BFB7"/>
+      <rect x="28" y="178" width="200" height="114" rx="16" fill="#CBEBD9"/>
+      <rect x="248" y="178" width="204" height="114" rx="16" fill="#DCE8F5"/>
+    </svg>`,
+    moon: `<svg class="thumb-svg" viewBox="0 0 480 320" preserveAspectRatio="xMidYMid slice">
+      <rect width="480" height="320" fill="#171E36"/>
+      <rect x="34" y="34" width="412" height="252" rx="18" fill="#232E54" stroke="#6E85DE" stroke-width="2"/>
+      <text x="240" y="156" text-anchor="middle" fill="#E6ECFF" font-family="Outfit,sans-serif" font-size="24" font-weight="800">MOONLIGHT PC</text>
+      <text x="240" y="190" text-anchor="middle" fill="#A6B7F0" font-family="Outfit,sans-serif" font-size="16" font-weight="600">1080P · 120 FPS · 4.2 MS</text>
+    </svg>`
+  };
+
+  const INITIAL_TASKS = [
+    { id: "chrome",  name: "Chrome", screen: 0, meta: "1920×1080 · 游戏攻略", icon: "#i-globe", cls: "ic-chrome", thumb: "chrome" },
+    { id: "genshin", name: "原神", screen: 0, meta: "1920×1080 · 60 FPS", icon: "#i-spark", cls: "ic-genshin", thumb: "genshin" },
+    { id: "retro",   name: "RetroArch", screen: 0, meta: "1920×1080 · GBA", icon: "#i-gamepad", cls: "ic-retro", thumb: "retro" },
+    { id: "bili",    name: "哔哩哔哩", screen: 1, meta: "1280×960 · 视频播放", icon: "#i-video", cls: "ic-bili", thumb: "bili" },
+    { id: "music",   name: "QQ 音乐", screen: 1, meta: "1280×960 · 播放中", icon: "#i-music", cls: "ic-music", thumb: "music" }
+  ];
+
+  const DOCK_APPS = [
+    { id: "genshin", name: "原神", icon: "#i-spark", cls: "ic-genshin", defaultScreen: 0, meta: "1920×1080 · 60 FPS", thumb: "genshin" },
+    { id: "retro",   name: "RetroArch", icon: "#i-gamepad", cls: "ic-retro", defaultScreen: 0, meta: "1920×1080 · GBA", thumb: "retro" },
+    { id: "bili",    name: "哔哩哔哩", icon: "#i-video", cls: "ic-bili", defaultScreen: 1, meta: "1280×960 · 视频播放", thumb: "bili" },
+    { id: "music",   name: "QQ 音乐", icon: "#i-music", cls: "ic-music", defaultScreen: 1, meta: "1280×960 · 播放中", thumb: "music" },
+    { id: "chrome",  name: "Chrome", icon: "#i-globe", cls: "ic-chrome", defaultScreen: 0, meta: "1920×1080 · 浏览器", thumb: "chrome" },
+    { id: "moon",    name: "Moonlight", icon: "#i-stream", cls: "ic-moon", defaultScreen: 0, meta: "1920×1080 · 串流", thumb: "moon" },
+    { id: "wechat",  name: "微信", icon: "#i-chat", cls: "ic-wechat", defaultScreen: 1, meta: "1280×960 · 聊天", thumb: "chrome" },
+    { id: "files",   name: "文件管理", icon: "#i-folder", cls: "ic-files", defaultScreen: 1, meta: "1280×960 · 本地存储", thumb: "chrome" }
+  ];
+
+  let tasks = INITIAL_TASKS.map(t => ({ ...t }));
+  let sel = 1;
+  let dragX = 0;
+  let isDragging = false;
+  let startX = 0;
+
+  const stageEl = $("#carouselStage");
+  const dotsEl = $("#pagerDots");
+  const dockEl = $("#dockApps");
+
+  function updateSummary() {
+    const n = tasks.length;
+    const topN = tasks.filter(t => t.screen === 0).length;
+    const botN = n - topN;
+    $("#subSummary").textContent = n > 0 ? `${n} 个运行中 · 上屏 ${topN} / 下屏 ${botN}` : "当前无运行中任务";
+    $("#clearAllBtn").hidden = n === 0;
+    stageEl.hidden = n === 0;
+    $("#pagerBar").hidden = n === 0;
+    $("#emptyState").hidden = n !== 0;
+  }
+
+  function layoutCards() {
+    const cards = stageEl.querySelectorAll(".task-card");
+    cards.forEach((card, i) => {
+      const d = i - sel + dragX / 430;
+      const absD = Math.abs(d);
+      const tx = d * 392;
+      const ty = Math.min(absD, 1.2) * 16;
+      const scale = Math.max(0.74, 1 - absD * 0.21);
+      const visible = absD <= 1.35;
+      const opacity = !visible ? 0 : (absD < 0.05 ? 1 : Math.max(0.90, 1 - absD * 0.08));
+      card.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+      card.style.opacity = opacity.toFixed(3);
+      card.style.display = visible ? "flex" : "none";
+      card.style.visibility = visible ? "visible" : "hidden";
+      card.style.pointerEvents = visible ? "auto" : "none";
+      card.style.zIndex = String(20 - Math.round(absD * 5));
+      card.classList.toggle("is-active", i === sel);
+    });
+    $("#prevBtn").disabled = sel <= 0;
+    $("#nextBtn").disabled = sel >= tasks.length - 1;
+    dotsEl.querySelectorAll(".pager-dot").forEach((dot, i) => {
+      dot.classList.toggle("is-active", i === sel);
+      dot.setAttribute("aria-selected", String(i === sel));
+    });
+  }
+
+  function renderDock() {
+    const runningSet = new Set(tasks.map(t => t.id));
+    dockEl.innerHTML = "";
+    DOCK_APPS.forEach(app => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `dock-app ${app.cls}`;
+      btn.setAttribute("aria-label", `${app.name}${runningSet.has(app.id) ? "（运行中）" : ""}`);
+      btn.title = app.name;
+      btn.innerHTML = `<svg class="ic"><use href="${app.icon}"/></svg>${runningSet.has(app.id) ? '<span class="dock-run-dot" aria-hidden="true"></span>' : ''}`;
+      btn.addEventListener("click", () => {
+        const idx = tasks.findIndex(t => t.id === app.id);
+        if (idx >= 0) {
+          sel = idx;
+          layoutCards();
+          toast(`已定位到运行中的「${app.name}」`);
+        } else {
+          tasks.unshift({ id: app.id, name: app.name, screen: app.defaultScreen, meta: app.meta, icon: app.icon, cls: app.cls, thumb: app.thumb });
+          sel = 0;
+          renderAll();
+          toast(`已在${app.defaultScreen === 0 ? "上屏" : "下屏"}启动「${app.name}」`);
+        }
+      });
+      dockEl.appendChild(btn);
+    });
+  }
+
+  function renderAll() {
+    if (sel >= tasks.length) sel = Math.max(0, tasks.length - 1);
+    updateSummary();
+    stageEl.innerHTML = "";
+    dotsEl.innerHTML = "";
+
+    tasks.forEach((task, i) => {
+      const isTop = task.screen === 0;
+      const card = document.createElement("article");
+      card.className = `task-card${i === sel ? " is-active" : ""}`;
+      card.innerHTML = `
+        <div class="card-head">
+          <span class="app-icon-tile ${task.cls}"><svg class="ic"><use href="${task.icon}"/></svg></span>
+          <div class="card-title-box">
+            <div class="card-name">${task.name}</div>
+            <div class="card-meta">${task.meta}</div>
+          </div>
+          <span class="screen-pill ${isTop ? "is-top" : "is-bottom"}">
+            <svg class="ic"><use href="${isTop ? "#i-screen-top" : "#i-screen-bot"}"/></svg>
+            ${isTop ? "上屏" : "下屏"}
+          </span>
+        </div>
+        <button class="card-shot" type="button" aria-label="打开 ${task.name}">
+          ${THUMBS[task.thumb] || THUMBS.chrome}
+          <span class="shot-active-tag"><span class="dot"></span>当前选中</span>
+        </button>
+        <div class="card-actions">
+          <button class="act-btn act-open" type="button">打开</button>
+          <button class="act-btn act-move" type="button">
+            <svg class="ic"><use href="#i-move"/></svg>
+            <span>${isTop ? "移到下屏" : "移到上屏"}</span>
+          </button>
+          <button class="act-btn act-close" type="button" aria-label="关闭 ${task.name}" title="关闭此任务">
+            <svg class="ic"><use href="#i-close"/></svg>
+          </button>
+        </div>
+      `;
+
+      // 点击非选中卡 → 切换焦点
+      card.addEventListener("click", (e) => {
+        if (i !== sel) {
+          e.preventDefault();
+          sel = i;
+          layoutCards();
+        }
+      });
+
+      const openFn = (e) => {
+        if (i !== sel) return;
+        e.stopPropagation();
+        toast(`已在${task.screen === 0 ? "上屏" : "下屏"}切回「${task.name}」`);
+      };
+      card.querySelector(".card-shot").addEventListener("click", openFn);
+      card.querySelector(".act-open").addEventListener("click", openFn);
+
+      card.querySelector(".act-move").addEventListener("click", (e) => {
+        e.stopPropagation();
+        task.screen = task.screen === 0 ? 1 : 0;
+        task.meta = (task.screen === 0 ? "1920×1080" : "1280×960") + " · " + task.meta.split(" · ")[1];
+        renderAll();
+        toast(`已将「${task.name}」移至${task.screen === 0 ? "上屏" : "下屏"}`);
+      });
+
+      card.querySelector(".act-close").addEventListener("click", (e) => {
+        e.stopPropagation();
+        card.classList.add("is-closing");
+        setTimeout(() => {
+          tasks = tasks.filter(x => x.id !== task.id);
+          renderAll();
+          toast(`已关闭「${task.name}」`);
+        }, 200);
+      });
+
+      stageEl.appendChild(card);
+
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = `pager-dot${i === sel ? " is-active" : ""}`;
+      dot.setAttribute("role", "tab");
+      dot.setAttribute("aria-label", `切换到 ${task.name}`);
+      dot.setAttribute("aria-selected", String(i === sel));
+      dot.addEventListener("click", () => { sel = i; layoutCards(); });
+      dotsEl.appendChild(dot);
+    });
+
+    layoutCards();
+    renderDock();
+  }
+
+  /* ---------------- 翻页 / 拖拽 / 键盘 ---------------- */
+  $("#prevBtn").addEventListener("click", () => { if (sel > 0) { sel--; layoutCards(); } });
+  $("#nextBtn").addEventListener("click", () => { if (sel < tasks.length - 1) { sel++; layoutCards(); } });
+
+  stageEl.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button.act-btn")) return;
+    isDragging = true;
+    startX = e.clientX;
+    dragX = 0;
+    stageEl.classList.add("is-dragging");
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (!isDragging) return;
+    dragX = (e.clientX - startX) * 0.72;
+    layoutCards();
+  });
+  window.addEventListener("pointerup", () => {
+    if (!isDragging) return;
+    isDragging = false;
+    stageEl.classList.remove("is-dragging");
+    if (dragX < -90 && sel < tasks.length - 1) sel++;
+    else if (dragX > 90 && sel > 0) sel--;
+    dragX = 0;
+    layoutCards();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (tasks.length === 0) return;
+    if (e.key === "ArrowLeft" && sel > 0) { sel--; layoutCards(); }
+    else if (e.key === "ArrowRight" && sel < tasks.length - 1) { sel++; layoutCards(); }
+  });
+
+  $("#clearAllBtn").addEventListener("click", () => {
+    tasks = [];
+    renderAll();
+    toast("已关闭全部最近任务");
+  });
+  $("#restoreBtn").addEventListener("click", () => {
+    tasks = INITIAL_TASKS.map(t => ({ ...t }));
+    sel = 1;
+    renderAll();
+    toast("已恢复 5 个示例任务");
+  });
+
+  /* ---------------- dsh-states 支持 ---------------- */
+  function applyState(st) {
+    if (st === "empty") { tasks = []; renderAll(); }
+    else if (st === "default") { tasks = INITIAL_TASKS.map(t => ({ ...t })); sel = 1; renderAll(); }
+  }
+  const qs = new URLSearchParams(location.search);
+  const initState = qs.get("state") || document.documentElement.getAttribute("data-state");
+  if (initState) applyState(initState);
+  else renderAll();
+
+  new MutationObserver(() => {
+    const st = document.documentElement.getAttribute("data-state");
+    if (st) applyState(st);
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-state"] });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{
+  "screens": {
+    "index.html": {
+      "original": {
+        "kind": "app",
+        "size": "1280x960"
+      }
+    },
+    "recents.html": {
+      "original": {
+        "kind": "app",
+        "size": "1280x960"
+      }
+    },
+    "drawer.html": {
+      "original": {
+        "kind": "app",
+        "size": "1280x960"
+      }
+    },
+    "settings.html": {
+      "original": {
+        "kind": "app",
+        "size": "1280x960"
+      }
+    },
+    "utility.html": {
+      "original": {
+        "kind": "app",
+        "size": "1280x960"
+      }
+    }
+  },
+  "format": "dsh-design-studio/page-settings@1"
+}
