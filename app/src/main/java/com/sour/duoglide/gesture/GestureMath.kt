@@ -10,7 +10,7 @@ import kotlin.math.max
 object GestureMath {
 
     /** 顶部下拉：松手时进度达到该值即吸附展开。 */
-    const val TOP_OPEN_THRESHOLD = 0.30f
+    const val TOP_OPEN_THRESHOLD = 0.186f
 
     /** 顶部下拉：向下速度超过该阈值（dp/s）即吸附展开。 */
     const val TOP_FLING_VELOCITY_DP = 900f
@@ -19,7 +19,7 @@ object GestureMath {
     const val HOLD_TOLERANCE_DP = 8f
 
     /** 底部上滑并按住：hold 判定时长。 */
-    const val HOLD_DURATION_MS = 380L
+    const val HOLD_DURATION_MS = 180L
 
     /** 底部快速上滑（不按住）：向上速度超过该阈值（dp/s）视为快速上滑。 */
     const val QUICK_UP_VELOCITY_DP = 500f
@@ -34,6 +34,12 @@ object GestureMath {
     fun topProgress(dyPx: Float, slopPx: Float, settleHeightPx: Float): Float {
         val denom = max(1f, settleHeightPx - slopPx)
         return ((dyPx - slopPx) / denom).coerceIn(0f, 1f)
+    }
+
+    /** 动画途中重新按下时从当前位置继续，拖动距离与面板位移一致。 */
+    fun dragTop(start: Float, dy: Float, slop: Float, height: Float): Float {
+        val delta = topProgress(abs(dy), slop, height + slop)
+        return (start + if (dy < 0f) -delta else delta).coerceIn(0f, 1f)
     }
 
     /** 面板位移：progress 0 → -panelHeight（完全隐藏），1 → 0（完全展开）。 */
@@ -71,7 +77,7 @@ object GestureMath {
 
     /** 顶部下拉松手后是否应吸附展开。 */
     fun shouldOpenTop(progress: Float, downVelocityPxPerSec: Float, density: Float): Boolean =
-        progress >= TOP_OPEN_THRESHOLD || downVelocityPxPerSec >= TOP_FLING_VELOCITY_DP * density
+        downVelocityPxPerSec > -TOP_FLING_VELOCITY_DP * density && (progress >= TOP_OPEN_THRESHOLD || downVelocityPxPerSec >= TOP_FLING_VELOCITY_DP * density)
 
     /** 底部拖拽阶段松手时是否应执行「快速上滑」动作。 */
     fun isQuickSwipeUp(

@@ -53,9 +53,54 @@ object Icons {
     const val BACKSPACE = 39
     const val MOUSE = 40
 
+    // ---- Phase 1 · M3 Expressive 新增图标（41 起；统一 24×24 / 2.1f 描边 / 圆头圆角） ----
+    /** 性能脉搏折线。 */
+    const val ACTIVITY = 41
+    /** 温度计。 */
+    const val THERMO = 42
+    /** 内存条。 */
+    const val RAM = 43
+    /** 显卡 / 图形核心。 */
+    const val GPU = 44
+    /** 通知铃铛。 */
+    const val BELL = 45
+    /** 右箭头 ›。 */
+    const val CHEVRON_RIGHT = 46
+    /** 开锁。 */
+    const val UNLOCK = 47
+    /** 日夜主题切换。 */
+    const val SUN_MOON = 48
+    /** 上一曲。 */
+    const val PREV = 49
+    /** 下一曲。 */
+    const val NEXT = 50
+    /** 调色板 / 主题色。 */
+    const val PALETTE = 51
+    /** 扬声器。 */
+    const val SPEAKER = 52
+    /** 耳机 / 蓝牙耳机。 */
+    const val HEADPHONES = 53
+    /** 上下双屏。 */
+    const val DUAL_SCREEN = 54
+    /** 仅上屏。 */
+    const val SCREEN_UPPER = 55
+    /** 仅下屏。 */
+    const val SCREEN_LOWER = 56
+    /** 信息。 */
+    const val INFO = 57
+    /** 一键清理（星芒法杖）。 */
+    const val SWEEP = 58
+
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 2.0f
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    /** 新增图标统一 2.1f 描边（与原型新一代线性图标 `.ic` 一致）。 */
+    private val stroke21 = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2.1f
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
@@ -73,6 +118,7 @@ object Icons {
         canvas.translate(cx - size / 2f, cy - size / 2f)
         canvas.scale(size / 24f, size / 24f)
         stroke.color = color
+        stroke21.color = color
         fill.color = color
         when (icon) {
             WIFI -> drawWifi(canvas)
@@ -116,6 +162,24 @@ object Icons {
             ENTER -> drawEnter(canvas)
             BACKSPACE -> drawBackspace(canvas)
             MOUSE -> drawMouse(canvas)
+            ACTIVITY -> drawActivity(canvas)
+            THERMO -> drawThermo(canvas)
+            RAM -> drawRam(canvas)
+            GPU -> drawGpu(canvas)
+            BELL -> drawBell(canvas)
+            CHEVRON_RIGHT -> drawChevronRight(canvas)
+            UNLOCK -> drawUnlock(canvas)
+            SUN_MOON -> drawSunMoon(canvas)
+            PREV -> drawPrev(canvas)
+            NEXT -> drawNext(canvas)
+            PALETTE -> drawPalette(canvas)
+            SPEAKER -> drawSpeaker(canvas)
+            HEADPHONES -> drawHeadphones(canvas)
+            DUAL_SCREEN -> drawDualScreen(canvas)
+            SCREEN_UPPER -> drawScreenUpper(canvas)
+            SCREEN_LOWER -> drawScreenLower(canvas)
+            INFO -> drawInfo(canvas)
+            SWEEP -> drawSweep(canvas)
         }
         canvas.restore()
     }
@@ -514,6 +578,200 @@ object Icons {
         path.moveTo(12.2f, 9.5f); path.lineTo(17.2f, 14.5f)
         path.moveTo(17.2f, 9.5f); path.lineTo(12.2f, 14.5f)
         c.drawPath(path, stroke)
+    }
+
+    // ==================================================================
+    // Phase 1 · M3 Expressive 新增图标（24×24 坐标空间，stroke21 = 2.1f）
+    // ==================================================================
+
+    /** 性能脉搏折线（心电图式节拍，用于「性能」入口与实时采样状态）。 */
+    private fun drawActivity(c: Canvas) {
+        path.reset()
+        path.moveTo(2.6f, 13.2f); path.lineTo(6.6f, 13.2f)
+        path.lineTo(9.2f, 6.6f); path.lineTo(12.2f, 17.6f)
+        path.lineTo(14.7f, 10.6f); path.lineTo(16.4f, 13.2f); path.lineTo(21.4f, 13.2f)
+        c.drawPath(path, stroke21)
+    }
+
+    /** 温度计：外壳 + 球泡 + 汞柱 + 两根刻度。 */
+    private fun drawThermo(c: Canvas) {
+        oval.set(10.2f, 3.0f, 13.8f, 16.6f)
+        c.drawRoundRect(oval, 1.8f, 1.8f, stroke21)
+        c.drawCircle(12f, 18.2f, 3.4f, stroke21)
+        c.drawCircle(12f, 18.2f, 1.7f, fill)
+        path.reset()
+        path.moveTo(15.4f, 9.2f); path.lineTo(17.2f, 9.2f)
+        path.moveTo(15.4f, 12.6f); path.lineTo(17.2f, 12.6f)
+        c.drawPath(path, stroke21)
+    }
+
+    /** 内存条：模块外壳 + 三条颗粒分隔 + 四根金手指。 */
+    private fun drawRam(c: Canvas) {
+        oval.set(2.8f, 7.0f, 21.2f, 17.0f)
+        c.drawRoundRect(oval, 2.0f, 2.0f, stroke21)
+        path.reset()
+        path.moveTo(7.2f, 7.0f); path.lineTo(7.2f, 13.0f)
+        path.moveTo(12f, 7.0f); path.lineTo(12f, 13.0f)
+        path.moveTo(16.8f, 7.0f); path.lineTo(16.8f, 13.0f)
+        path.moveTo(5.4f, 17.0f); path.lineTo(5.4f, 19.6f)
+        path.moveTo(8.8f, 17.0f); path.lineTo(8.8f, 19.6f)
+        path.moveTo(15.2f, 17.0f); path.lineTo(15.2f, 19.6f)
+        path.moveTo(18.6f, 17.0f); path.lineTo(18.6f, 19.6f)
+        c.drawPath(path, stroke21)
+    }
+
+    /** 显卡 / 图形核心：板卡外壳 + 风扇核心 + 显存排线 + 供电针。 */
+    private fun drawGpu(c: Canvas) {
+        oval.set(3.4f, 6.4f, 20.6f, 17.6f)
+        c.drawRoundRect(oval, 3.0f, 3.0f, stroke21)
+        c.drawCircle(9.2f, 12f, 2.6f, stroke21)
+        path.reset()
+        path.moveTo(13.6f, 9.6f); path.lineTo(18.0f, 9.6f)
+        path.moveTo(13.6f, 14.4f); path.lineTo(18.0f, 14.4f)
+        path.moveTo(7.6f, 17.6f); path.lineTo(7.6f, 20.2f)
+        path.moveTo(16.4f, 17.6f); path.lineTo(16.4f, 20.2f)
+        c.drawPath(path, stroke21)
+    }
+
+    /** 通知铃铛。 */
+    private fun drawBell(c: Canvas) {
+        path.reset()
+        path.moveTo(6.2f, 17.0f); path.lineTo(6.2f, 11.0f)
+        path.cubicTo(6.2f, 7.6f, 8.8f, 5.0f, 12f, 5.0f)
+        path.cubicTo(15.2f, 5.0f, 17.8f, 7.6f, 17.8f, 11.0f)
+        path.lineTo(17.8f, 17.0f)
+        path.moveTo(4.6f, 17.0f); path.lineTo(19.4f, 17.0f)
+        path.moveTo(10.2f, 19.1f)
+        path.cubicTo(10.5f, 20.4f, 11.1f, 21.0f, 12f, 21.0f)
+        path.cubicTo(12.9f, 21.0f, 13.5f, 20.4f, 13.8f, 19.1f)
+        path.moveTo(12f, 5.0f); path.lineTo(12f, 3.6f)
+        c.drawPath(path, stroke21)
+    }
+
+    /** 右箭头 ›（与 BACK 的左箭头成对）。 */
+    private fun drawChevronRight(c: Canvas) {
+        path.reset()
+        path.moveTo(9.4f, 5.2f); path.lineTo(16.2f, 12f); path.lineTo(9.4f, 18.8f)
+        c.drawPath(path, stroke21)
+    }
+
+    /** 开锁（右侧扣环抬起，用于白名单 / 免清理标记）。 */
+    private fun drawUnlock(c: Canvas) {
+        oval.set(4.6f, 10.8f, 19.4f, 20.2f)
+        c.drawRoundRect(oval, 2.6f, 2.6f, stroke21)
+        path.reset()
+        path.moveTo(8.2f, 10.8f); path.lineTo(8.2f, 7.8f)
+        path.cubicTo(8.2f, 4.9f, 10.0f, 3.4f, 12.6f, 3.4f)
+        path.cubicTo(15.2f, 3.4f, 17.0f, 4.9f, 17.0f, 7.6f)
+        c.drawPath(path, stroke21)
+        c.drawCircle(12f, 15.4f, 1.35f, fill)
+    }
+
+    /** 日夜主题切换：圆环 + 右半实心。 */
+    private fun drawSunMoon(c: Canvas) {
+        c.drawCircle(12f, 12f, 7.3f, stroke21)
+        oval.set(4.7f, 4.7f, 19.3f, 19.3f)
+        p1.reset()
+        p1.addArc(oval, -90f, 180f)
+        p1.close()
+        c.drawPath(p1, fill)
+    }
+
+    /** 上一曲：左三角 + 起始竖条。 */
+    private fun drawPrev(c: Canvas) {
+        path.reset()
+        path.moveTo(18.4f, 5.2f); path.lineTo(18.4f, 18.8f); path.lineTo(8.6f, 12f)
+        path.close()
+        c.drawPath(path, fill)
+        c.drawRoundRect(5.0f, 5.2f, 7.4f, 18.8f, 1.2f, 1.2f, fill)
+    }
+
+    /** 下一曲：右三角 + 收尾竖条。 */
+    private fun drawNext(c: Canvas) {
+        path.reset()
+        path.moveTo(5.6f, 5.2f); path.lineTo(5.6f, 18.8f); path.lineTo(15.4f, 12f)
+        path.close()
+        c.drawPath(path, fill)
+        c.drawRoundRect(16.6f, 5.2f, 19.0f, 18.8f, 1.2f, 1.2f, fill)
+    }
+
+    /** 调色板 / 主题色：圆盘 + 三枚色点。 */
+    private fun drawPalette(c: Canvas) {
+        c.drawCircle(12f, 12f, 7.6f, stroke21)
+        c.drawCircle(8.7f, 9.7f, 1.35f, fill)
+        c.drawCircle(15.3f, 9.7f, 1.35f, fill)
+        c.drawCircle(12f, 15.4f, 1.35f, fill)
+    }
+
+    /** 扬声器（扩音喇叭 + 单道声波）。 */
+    private fun drawSpeaker(c: Canvas) {
+        path.reset()
+        path.moveTo(3.4f, 9.6f); path.lineTo(8.2f, 9.6f); path.lineTo(15.6f, 5.2f)
+        path.lineTo(15.6f, 18.8f); path.lineTo(8.2f, 14.4f); path.lineTo(3.4f, 14.4f)
+        path.close()
+        c.drawPath(path, stroke21)
+        path.reset()
+        path.moveTo(9.6f, 14.6f); path.lineTo(10.8f, 19.2f)
+        c.drawPath(path, stroke21)
+        oval2.set(15.6f, 9.4f, 20.4f, 14.6f)
+        c.drawArc(oval2, -62f, 124f, false, stroke21)
+    }
+
+    /** 耳机（头梁 + 双耳罩）。 */
+    private fun drawHeadphones(c: Canvas) {
+        oval.set(4.2f, 4.2f, 19.8f, 19.8f)
+        c.drawArc(oval, 180f, 180f, false, stroke21)
+        c.drawRoundRect(4.0f, 12.6f, 7.9f, 19.4f, 1.9f, 1.9f, stroke21)
+        c.drawRoundRect(16.1f, 12.6f, 20.0f, 19.4f, 1.9f, 1.9f, stroke21)
+    }
+
+    /** 上下双屏（两块等高屏，用于「双屏同时」选项）。 */
+    private fun drawDualScreen(c: Canvas) {
+        c.drawRoundRect(5.0f, 3.2f, 19.0f, 11.0f, 2.2f, 2.2f, stroke21)
+        c.drawRoundRect(5.0f, 13.0f, 19.0f, 20.8f, 2.2f, 2.2f, stroke21)
+    }
+
+    /** 仅上屏（上屏实心强调，下屏弱化）。 */
+    private fun drawScreenUpper(c: Canvas) {
+        c.drawRoundRect(5.0f, 3.2f, 19.0f, 11.0f, 2.2f, 2.2f, fill)
+        c.drawRoundRect(5.0f, 13.0f, 19.0f, 20.8f, 2.2f, 2.2f, stroke21)
+    }
+
+    /** 仅下屏（下屏实心强调，上屏弱化）。 */
+    private fun drawScreenLower(c: Canvas) {
+        c.drawRoundRect(5.0f, 3.2f, 19.0f, 11.0f, 2.2f, 2.2f, stroke21)
+        c.drawRoundRect(5.0f, 13.0f, 19.0f, 20.8f, 2.2f, 2.2f, fill)
+    }
+
+    /** 信息圆圈。 */
+    private fun drawInfo(c: Canvas) {
+        c.drawCircle(12f, 12f, 8.4f, stroke21)
+        c.drawCircle(12f, 8.4f, 1.15f, fill)
+        path.reset()
+        path.moveTo(12f, 11.4f); path.lineTo(12f, 16.4f)
+        c.drawPath(path, stroke21)
+    }
+
+    /** 一键清理：星芒法杖（大星芒 + 小星芒）。 */
+    private fun drawSweep(c: Canvas) {
+        path.reset()
+        path.moveTo(4.4f, 19.6f); path.lineTo(13.4f, 10.6f)
+        c.drawPath(path, stroke21)
+        sparkle(c, 16.6f, 7.4f, 4.0f)
+        sparkle(c, 9.0f, 5.4f, 2.2f)
+    }
+
+    /** 四角星芒（填充），复用 path 缓冲。 */
+    private fun sparkle(c: Canvas, cx: Float, cy: Float, r: Float) {
+        val k = r * 0.16f
+        path.reset()
+        path.moveTo(cx, cy - r)
+        path.quadTo(cx + k, cy - k, cx + r, cy)
+        path.quadTo(cx + k, cy + k, cx, cy + r)
+        path.quadTo(cx - k, cy + k, cx - r, cy)
+        path.quadTo(cx - k, cy - k, cx, cy - r)
+        path.close()
+        c.drawPath(path, fill)
     }
 
     private fun arc(c: Canvas, cx: Float, cy: Float, r: Float, start: Float, sweep: Float) {

@@ -24,6 +24,7 @@ class GestureAccessibilityService : AccessibilityService() {
     private var mountedKey: String? = null
     private var prefs: SharedPreferences? = null
     private var listening = false
+    private var released = false
 
     private val onDisplayChanged: (DisplayWatcher.LowerDisplay?) -> Unit = { lower -> sync(lower) }
 
@@ -38,6 +39,7 @@ class GestureAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        released = false
         val watcher = displayWatcher ?: DisplayWatcher(this).also { displayWatcher = it }
         prefs = getSharedPreferences(Prefs.FILE, MODE_PRIVATE).also {
             it.registerOnSharedPreferenceChangeListener(prefsListener)
@@ -83,6 +85,9 @@ class GestureAccessibilityService : AccessibilityService() {
     }
 
     private fun release() {
+        // onUnbind 与 onDestroy 可能先后到达：只做一次，避免重复 stop / 反注册
+        if (released) return
+        released = true
         displayWatcher?.stop()
         if (listening) {
             prefs?.unregisterOnSharedPreferenceChangeListener(prefsListener)

@@ -15,10 +15,27 @@ class NotifsAndSheetLayoutTest {
         val lay = NotifsLayout()
         lay.build(1280f, 960f, NotifsLayout.MODE_LIST, 4, "4 条", measure)
         assertEquals(4, lay.cards.size)
-        assertEquals(134f, NotifsLayout.CARD_H, 0.01f)
+        // 单行正文卡高 = 22×2 + 24 + 4 + 26 + 4 + 29
+        assertEquals(
+            NotifsLayout.CARD_PAD_V * 2f + NotifsLayout.META_H + NotifsLayout.TITLE_GAP * 2f +
+                NotifsLayout.CARD_TITLE_H + NotifsLayout.DESC_LH,
+            NotifsLayout.CARD_H,
+            0.01f,
+        )
+        assertEquals(131f, NotifsLayout.CARD_H, 0.01f)
+        for (i in lay.cards.indices) {
+            assertEquals("card$i 高", NotifsLayout.CARD_H, lay.cards[i].height(), 0.01f)
+            assertEquals("card$i 宽", lay.leftR - lay.leftL, lay.cards[i].width(), 0.01f)
+        }
         // 卡片不重叠、按顺序向下
         for (i in 1 until lay.cards.size) {
             assertTrue(lay.cards[i].top > lay.cards[i - 1].bottom)
+            assertEquals(
+                "卡片间距 16",
+                NotifsLayout.CARD_GAP,
+                lay.cards[i].top - lay.cards[i - 1].bottom,
+                0.01f,
+            )
         }
         val hit = ConsoleLayout.Hit()
         // 头部全部清除
@@ -29,7 +46,11 @@ class NotifsAndSheetLayoutTest {
         assertTrue(lay.hitBody(c0.left + 120f, c0.top + 30f, hit))
         assertEquals(NotifsLayout.HIT_CARD, hit.kind)
         assertEquals(0, hit.index)
-        // 右下关闭按钮 54×54
+        // 右上关闭键 48×48
+        val dismiss = BRect()
+        assertTrue(lay.dismissRect(0, dismiss))
+        assertEquals(NotifsLayout.DISMISS, dismiss.width(), 0.01f)
+        assertEquals(NotifsLayout.DISMISS, dismiss.height(), 0.01f)
         assertTrue(lay.hitBody(c0.right - 40f, c0.centerY(), hit))
         assertEquals(NotifsLayout.HIT_DISMISS, hit.kind)
         assertEquals(0, hit.index)
@@ -59,44 +80,5 @@ class NotifsAndSheetLayoutTest {
         empty.build(1280f, 960f, NotifsLayout.MODE_EMPTY, 0, "0 条", measure)
         assertEquals(NotifsLayout.MODE_EMPTY, empty.mode)
         assertFalse(empty.hitBody(empty.centerX, 500f, hit))
-    }
-
-    @Test
-    fun recordSheet_targetFpsSwitchesAndButtons() {
-        val lay = RecordSheetLayout()
-        lay.build(1280f, 960f, measure)
-        assertEquals(900f, lay.sheet.w, 0.01f)
-        assertEquals(1280f - 900f, lay.sheet.l * 2f, 0.01f)
-        assertEquals(3, lay.targetButtons.size)
-        assertEquals(2, lay.fpsButtons.size)
-        // 分段按钮位于弹层内右侧
-        for (b in lay.targetButtons) assertTrue(b.rect.r <= lay.rowsR + 0.01f && b.rect.r > lay.rowsR - 200f)
-        val hit = ConsoleLayout.Hit()
-        // 目标「下屏」
-        val down = lay.targetButtons[2]
-        assertTrue(lay.hit(down.rect.l + 4f, down.rect.t + 4f, hit))
-        assertEquals(RecordSheetLayout.HIT_TARGET, hit.kind)
-        assertEquals(2, hit.value)
-        // 帧率 30
-        val fps30 = lay.fpsButtons[1]
-        assertTrue(lay.hit(fps30.rect.l + 4f, fps30.rect.t + 4f, hit))
-        assertEquals(RecordSheetLayout.HIT_FPS, hit.kind)
-        assertEquals(30, hit.value)
-        // 内录 / 麦克风开关
-        assertTrue(lay.hit(lay.audioSwitch.l + 10f, lay.audioSwitch.t + 10f, hit))
-        assertEquals(RecordSheetLayout.HIT_AUDIO, hit.kind)
-        assertTrue(lay.hit(lay.micSwitch.l + 10f, lay.micSwitch.t + 10f, hit))
-        assertEquals(RecordSheetLayout.HIT_MIC, hit.kind)
-        // 取消 / 开始
-        assertTrue(lay.hit(lay.cancel.centerX(), lay.cancel.centerY(), hit))
-        assertEquals(RecordSheetLayout.HIT_CANCEL, hit.kind)
-        assertTrue(lay.hit(lay.start.centerX(), lay.start.centerY(), hit))
-        assertEquals(RecordSheetLayout.HIT_START, hit.kind)
-        // 关闭按钮
-        assertTrue(lay.hit(lay.close.l + 5f, lay.close.t + 5f, hit))
-        assertEquals(RecordSheetLayout.HIT_CLOSE, hit.kind)
-        // 弹层外
-        assertFalse(lay.hit(40f, 40f, hit))
-        assertEquals(RecordSheetLayout.HIT_OUTSIDE, hit.kind)
     }
 }

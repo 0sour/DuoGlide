@@ -64,6 +64,39 @@ class SystemState {
     var recordInternal = true
     var recordMic = false
 
+    /* ---------- Wi-Fi 展开面板（Shizuku 真实数据；取不到时保持安全默认值） ---------- */
+    /** 当前连接 SSID（未连接为空串）。 */
+    var wifiSsid: String = ""
+
+    /** 当前连接频段文本："6 GHz" / "5 GHz" / "2.4 GHz"（未连接为空串）。 */
+    var wifiBandText: String = ""
+
+    /** 当前连接信号强度 dBm（未连接 -100）。 */
+    var wifiRssi: Int = -100
+
+    /** 当前连接协商速率 Mbps（未知 0）。 */
+    var wifiLinkSpeedMbps: Int = 0
+
+    /** 附近网络扫描列表（已连接排最前，其余按信号降序，最多 12 条）。 */
+    var wifiNetworks: List<WifiNetworkItem> = emptyList()
+
+    /** 正在读取状态 / 扫描中（面板显示转圈）。 */
+    var wifiScanning: Boolean = false
+
+    /* ---------- 蓝牙展开面板（Shizuku 真实数据） ---------- */
+    /** 已配对 / 已连接设备列表（已连接排最前）。 */
+    var btDevices: List<BtDeviceItem> = emptyList()
+
+    /** 已连接摘要："手柄已连" / "2 台已连" / "已开启" / "已关闭"（快捷磁贴副标题）。 */
+    var btConnectedSummary: String = ""
+
+    /** 正在读取设备列表（面板显示转圈）。 */
+    var btScanning: Boolean = false
+
+    /* ---------- 截屏 ---------- */
+    /** 截屏后是否写入系统剪贴板（内存态，不持久化）。 */
+    var shotCopyClipboard: Boolean = true
+
     /* ---------- 预生成的展示字符串（避免 onDraw 分配） ---------- */
     var timeText = "--:--"
     var dateText = ""
@@ -105,8 +138,16 @@ class SystemState {
     }
 
     fun updateLabels() {
-        quickSubs[0] = if (wifiOn) "已开启" else "已关闭"
-        quickSubs[1] = if (btOn) "已开启" else "已关闭"
+        quickSubs[0] = when {
+            wifiOn && wifiSsid.isNotEmpty() -> wifiSsid
+            wifiOn -> "已开启"
+            else -> "已关闭"
+        }
+        quickSubs[1] = when {
+            btOn && btConnectedSummary.isNotEmpty() -> btConnectedSummary
+            btOn -> "已开启"
+            else -> "已关闭"
+        }
         quickSubs[2] = if (dndOn) "已开启" else "已关闭"
         quickSubs[3] = if (airplaneOn) "已开启" else "已关闭"
         quickSubs[4] = if (autoRotate) "自动旋转" else "已锁定"

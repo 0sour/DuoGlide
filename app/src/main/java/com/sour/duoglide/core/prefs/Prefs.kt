@@ -61,6 +61,55 @@ object Prefs {
     const val KEY_UTIL_NATURAL = "util_natural_scroll"
     const val KEY_UTIL_HAPTIC = "util_haptic"
 
+    // ------------------------------------------------------------------
+    // Phase 1 · Material 3 Expressive 重构新增项
+    // 注意：以上历史 key 全部保留，勿删改（旧页面仍在使用）。
+    // ------------------------------------------------------------------
+
+    /** 主题模式：0 跟随系统 / 1 浅色 / 2 深色。 */
+    const val KEY_THEME_MODE = "ui_theme_mode"
+
+    /** 动态主题色板 id：emerald / cobalt / terracotta / iris / rose / graphite。 */
+    const val KEY_PALETTE_ID = "ui_palette_id"
+
+    /** 性能采样间隔（毫秒）：500 或 1000。 */
+    const val KEY_PERF_INTERVAL_MS = "perf_interval_ms"
+
+    /** 温度预警阈值（摄氏度）：55 / 60 / 65。 */
+    const val KEY_THERMAL_WARN_C = "perf_thermal_warn_c"
+
+    /** 内存白名单（逗号分隔的包名）。 */
+    const val KEY_MEM_WHITELIST = "perf_mem_whitelist"
+
+    /** 截图后是否自动复制到剪贴板。 */
+    const val KEY_SHOT_COPY_CLIPBOARD = "shot_copy_clipboard"
+
+    /** 打开控制台时是否立即刷新一次数据。 */
+    const val KEY_REFRESH_ON_OPEN = "refresh_on_open"
+
+    /** 双屏亮度是否联动。 */
+    const val KEY_BRIGHTNESS_LINKED = "brightness_linked"
+
+    // ---- 主题取值常量（供 UI / 测试引用，避免魔法数字） ----
+    const val THEME_MODE_SYSTEM = 0
+    const val THEME_MODE_LIGHT = 1
+    const val THEME_MODE_DARK = 2
+
+    const val PALETTE_EMERALD = "emerald"
+    const val PALETTE_COBALT = "cobalt"
+    const val PALETTE_TERRACOTTA = "terracotta"
+    const val PALETTE_IRIS = "iris"
+    const val PALETTE_ROSE = "rose"
+    const val PALETTE_GRAPHITE = "graphite"
+    const val DEFAULT_PALETTE = PALETTE_EMERALD
+
+    // ---- 可选值（设置页只允许这些取值，越界回落到默认） ----
+    const val PERF_INTERVAL_FAST = 500
+    const val PERF_INTERVAL_SLOW = 1000
+    const val THERMAL_WARN_COOL = 55
+    const val THERMAL_WARN_NORMAL = 60
+    const val THERMAL_WARN_HOT = 65
+
     private fun sp(context: Context) =
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -111,4 +160,107 @@ object Prefs {
         }
         e.apply()
     }
+
+    // ------------------------------------------------------------------
+    // CSV 集合读写（用于内存白名单等以逗号分隔的字符串集合）
+    // ------------------------------------------------------------------
+
+    /** 读取以逗号分隔的字符串集合；自动去空白、去空项、去重。 */
+    fun getStringSetCsv(context: Context, key: String): Set<String> {
+        val raw = getString(context, key, "")
+        if (raw.isBlank()) return emptySet()
+        val out = LinkedHashSet<String>()
+        for (part in raw.split(',')) {
+            val v = part.trim()
+            if (v.isNotEmpty()) out.add(v)
+        }
+        return out
+    }
+
+    /** 写入以逗号分隔的字符串集合；排序保证同一集合序列化结果稳定。 */
+    fun setStringSetCsv(context: Context, key: String, set: Set<String>) {
+        val csv = set.asSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .sorted()
+            .joinToString(",")
+        setString(context, key, csv)
+    }
+
+    // ---- 内存白名单 ----
+
+    fun memWhitelist(context: Context): Set<String> = getStringSetCsv(context, KEY_MEM_WHITELIST)
+
+    fun setMemWhitelist(context: Context, set: Set<String>) {
+        setStringSetCsv(context, KEY_MEM_WHITELIST, set)
+    }
+
+    /** 加入一个包名（已存在则无操作，避免无谓写盘）。 */
+    fun addMemWhitelist(context: Context, pkg: String) {
+        val p = pkg.trim()
+        if (p.isEmpty()) return
+        val now = memWhitelist(context)
+        if (p in now) return
+        setMemWhitelist(context, now + p)
+    }
+
+    /** 移除一个包名（不存在则无操作）。 */
+    fun removeMemWhitelist(context: Context, pkg: String) {
+        val p = pkg.trim()
+        if (p.isEmpty()) return
+        val now = memWhitelist(context)
+        if (p !in now) return
+        setMemWhitelist(context, now - p)
+    }
+
+    // ------------------------------------------------------------------
+    // 主题 / 性能偏好便捷读写
+    // ------------------------------------------------------------------
+
+    /** 当前色板 id；空值或脏数据回落到 emerald（具体合法性由 M3Palettes.byId 兜底）。 */
+    fun paletteId(context: Context): String {
+        val v = getString(context, KEY_PALETTE_ID, DEFAULT_PALETTE).trim()
+        return if (v.isEmpty()) DEFAULT_PALETTE else v
+    }
+
+    fun setPaletteId(context: Context, id: String) {
+        val v = id.trim()
+        setString(context, KEY_PALETTE_ID, if (v.isEmpty()) DEFAULT_PALETTE else v)
+    }
+
+    /** 主题模式：0 跟随系统 / 1 浅色 / 2 深色；越界回落到跟随系统。 */
+    fun themeMode(context: Context): Int {
+        val v = getInt(context, KEY_THEME_MODE, THEME_MODE_SYSTEM)
+        return if (v == THEME_MODE_LIGHT || v == THEME_MODE_DARK) v else THEME_MODE_SYSTEM
+    }
+
+    fun setThemeMode(context: Context, mode: Int) {
+        val v = if (mode == THEME_MODE_LIGHT || mode == THEME_MODE_DARK) mode else THEME_MODE_SYSTEM
+        setInt(context, KEY_THEME_MODE, v)
+    }
+
+    /** 采样间隔毫秒，仅接受 500 / 1000，越界回落到 500。 */
+    fun perfIntervalMs(context: Context): Int {
+        val v = getInt(context, KEY_PERF_INTERVAL_MS, PERF_INTERVAL_FAST)
+        return if (v == PERF_INTERVAL_SLOW) PERF_INTERVAL_SLOW else PERF_INTERVAL_FAST
+    }
+
+    /** 温度预警阈值，仅接受 55 / 60 / 65，越界回落到 60。 */
+    fun thermalWarnC(context: Context): Int {
+        return when (getInt(context, KEY_THERMAL_WARN_C, THERMAL_WARN_NORMAL)) {
+            THERMAL_WARN_COOL -> THERMAL_WARN_COOL
+            THERMAL_WARN_HOT -> THERMAL_WARN_HOT
+            else -> THERMAL_WARN_NORMAL
+        }
+    }
+
+    fun shotCopyClipboard(context: Context): Boolean =
+        getBool(context, KEY_SHOT_COPY_CLIPBOARD, true)
+
+    fun refreshOnOpen(context: Context): Boolean =
+        getBool(context, KEY_REFRESH_ON_OPEN, true)
+
+    fun brightnessLinked(context: Context): Boolean =
+        getBool(context, KEY_BRIGHTNESS_LINKED, true)
 }

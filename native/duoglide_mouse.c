@@ -72,7 +72,7 @@ static int create_mouse(void) {
 }
 
 static void click_button(int button) {
-    int code = (button == 1) ? BTN_RIGHT : BTN_LEFT;
+    int code = (button == 1) ? BTN_RIGHT : (button == 2 ? BTN_MIDDLE : BTN_LEFT);
     emit(EV_KEY, code, 1);
     syn();
     usleep(28000);

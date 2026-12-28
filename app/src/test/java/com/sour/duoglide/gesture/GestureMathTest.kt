@@ -51,12 +51,12 @@ class GestureMathTest {
     }
 
     @Test
-    fun holdProgress_fillsIn380ms() {
+    fun holdProgress_fillsIn180ms() {
         assertEquals(0f, GestureMath.holdProgress(0L), 0f)
-        assertEquals(0.5f, GestureMath.holdProgress(190L), 1e-4f)
-        assertEquals(1f, GestureMath.holdProgress(380L), 0f)
+        assertEquals(0.5f, GestureMath.holdProgress(90L), 1e-4f)
+        assertEquals(1f, GestureMath.holdProgress(180L), 0f)
         assertEquals(1f, GestureMath.holdProgress(999L), 0f)
-        assertEquals(380L, GestureMath.HOLD_DURATION_MS)
+        assertEquals(180L, GestureMath.HOLD_DURATION_MS)
     }
 
     @Test
@@ -68,9 +68,17 @@ class GestureMathTest {
     }
 
     @Test
+    fun dragTop_tracksFingerAndResumesFromAnimation() {
+        assertEquals(0.1f, GestureMath.dragTop(0f, 108f, 8f, 1000f), 1e-5f)
+        assertEquals(0.5f, GestureMath.dragTop(0.5f, 4f, 8f, 1000f), 1e-5f)
+        assertEquals(0.4f, GestureMath.dragTop(0.5f, -108f, 8f, 1000f), 1e-5f)
+    }
+
+    @Test
     fun shouldOpenTop_thresholdOrDownFling() {
-        assertFalse(GestureMath.shouldOpenTop(0.29f, 0f, 2f))
-        assertTrue(GestureMath.shouldOpenTop(0.30f, 0f, 2f))
+        assertFalse(GestureMath.shouldOpenTop(0.6f, -2000f, 2f))
+        assertFalse(GestureMath.shouldOpenTop(0.185f, 0f, 2f))
+        assertTrue(GestureMath.shouldOpenTop(0.186f, 0f, 2f))
         // 900dp/s × density 2 = 1800px/s
         assertTrue(GestureMath.shouldOpenTop(0.05f, 1800f, 2f))
         assertFalse(GestureMath.shouldOpenTop(0.05f, 1799f, 2f))

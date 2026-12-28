@@ -1,8 +1,11 @@
 package com.sour.duoglide.gesture
 
 import android.accessibilityservice.AccessibilityService
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.PixelFormat
@@ -23,32 +26,44 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import com.sour.duoglide.BuildConfig
 import com.sour.duoglide.MainActivity
 import com.sour.duoglide.core.DebugTrace
 import com.sour.duoglide.core.anim.AnimEngine
+import com.sour.duoglide.core.anim.FlingScroller
 import com.sour.duoglide.core.anim.SpringPreset
 import com.sour.duoglide.core.apps.AppEntry
 import com.sour.duoglide.core.apps.AppRepository
 import com.sour.duoglide.core.display.DisplayWatcher
 import com.sour.duoglide.core.input.InputBridge
 import com.sour.duoglide.core.layout.BRect
-import com.sour.duoglide.core.layout.ConsoleLayout
+import com.sour.duoglide.core.layout.ControlPageLayout
 import com.sour.duoglide.core.layout.DrawerLayout
+import com.sour.duoglide.core.layout.Hit
 import com.sour.duoglide.core.layout.NotifsLayout
 import com.sour.duoglide.core.layout.PagerRules
+import com.sour.duoglide.core.layout.PerfBenchLayout
 import com.sour.duoglide.core.layout.RecentsMetrics
-import com.sour.duoglide.core.layout.RecordSheetLayout
+import com.sour.duoglide.core.layout.SheetLayouts
+import com.sour.duoglide.core.layout.TopbarLayout
 import com.sour.duoglide.core.layout.UtilityLayout
 import com.sour.duoglide.core.media.MediaStore
 import com.sour.duoglide.core.notify.NotificationStore
+import com.sour.duoglide.core.perf.FpsSource
+import com.sour.duoglide.core.perf.FpsStatus
+import com.sour.duoglide.core.perf.PerfSnapshot
+import com.sour.duoglide.core.perf.PerformanceMonitor
+import com.sour.duoglide.core.perf.ProcessManager
+import com.sour.duoglide.core.perf.RunningAppMem
 import com.sour.duoglide.core.prefs.Prefs
 import com.sour.duoglide.core.shell.Shell
+import com.sour.duoglide.core.system.BtDeviceItem
 import com.sour.duoglide.core.system.SystemController
 import com.sour.duoglide.core.system.SystemState
+import com.sour.duoglide.core.system.WifiNetworkItem
 import com.sour.duoglide.core.tasks.TaskInfo
 import com.sour.duoglide.core.tasks.TaskRepository
 import com.sour.duoglide.core.tasks.TaskStackParser
-import com.sour.duoglide.overlay.ConsolePainter
 import com.sour.duoglide.overlay.DrawerUiState
 import com.sour.duoglide.overlay.GestureSurfaceView
 import com.sour.duoglide.overlay.NotifsPainter
@@ -59,6 +74,7 @@ import java.io.File
 import java.util.concurrent.Executors
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /**
  * 手势与面板总控（方向 B · 钛银仪表）。
@@ -96,39 +112,42 @@ class GestureController private constructor(
         private const val BOTTOM_RECENTS_CLOSING = 5
 
         private const val PT_NONE = 0
-        private const val PT_SLIDER = 2
         private const val PT_PRESS = 3
         private const val PT_PANEL = 4
         private const val PT_SWIPE = 5
         private const val PT_SCROLL = 6
-        private const val PT_CONSOLE_SLIDER = 7
+        private const val PT_SHEET_PRESS = 7
         private const val PT_MEDIA_PROGRESS = 8
         private const val PT_UTIL_PAD = 9
+        private const val PT_SHEET_SCROLL = 10
+        private const val PT_SHEET_SLIDER = 11
+        private const val PT_BRI_SLIDER = 12
+        private const val PT_VOL_SLIDER = 13
 
         private const val PK_NONE = 0
-        private const val PK_NAV = 1
-        private const val PK_CLOSE = 2
-        private const val PK_TILE = 3
-        private const val PK_MAIN_BTN = 4
-        private const val PK_MEDIA = 5
-        private const val PK_CONSOLE_TAB = 6
-        private const val PK_CONSOLE_SEG = 7
-        private const val PK_CONSOLE_ACTION = 8
-        private const val PK_NOTIF_HEADER = 9
-        private const val PK_NOTIF_CARD = 10
-        private const val PK_NOTIF_DISMISS = 11
-        private const val PK_NOTIF_GRANT = 12
-        private const val PK_SHEET = 13
-        private const val PK_UTIL_TAB = 14
-        private const val PK_UTIL_ACTION = 15
-        private const val PK_UTIL_KEY = 16
+        private const val PK_TOPBAR = 1
+        private const val PK_PAGE_HIT = 2
+    private const val PK_UTIL_TAB = 3
+    private const val PK_UTIL_ACTION = 4
+    private const val PK_UTIL_KEY = 5
+    private const val PK_UTIL_MISC = 6
+
+        /** 仅 DEBUG：验收用命令广播（Release 包内该字符串不会出现在任何执行路径里）。 */
+        private const val ACTION_DEBUG_CMD = "com.sour.duoglide.DEBUG_CMD"
 
         private const val STRIP_DP = 24f
-        private const val HOLD_STILL_DELAY_MS = 48L
         private const val PASSTHROUGH_SETTLE_MS = 80L
         private const val PASSTHROUGH_TIMEOUT_MS = 1500L
         private const val TOAST_VISIBLE_MS = 1900L
         private const val LONG_PRESS_MS = 480L
+
+        /**
+         * 连续量「已到位」阈值：差值不超过它就不再发起动画。
+         *
+         * 这是 **静止零帧开销** 的闸门：只要所有槽位都落在终值 ±0.004 内，
+         * `AnimEngine` 的帧回调列表恒为空，Choreographer 一次都不会被唤醒。
+         */
+        private const val MOTION_EPS = 0.004f
 
         /** 解析显示并创建窗口上下文；失败返回 null（不崩溃，等待下次显示变化重试）。 */
         fun create(service: AccessibilityService, lower: DisplayWatcher.LowerDisplay): GestureController? {
@@ -175,8 +194,7 @@ class GestureController private constructor(
     private val bottomThresholdPx = GestureMath.bottomThresholdPx(screenH.toFloat(), density)
     private val holdTolerancePx = GestureMath.HOLD_TOLERANCE_DP * density
     private val quickUpVelocityPx = GestureMath.QUICK_UP_VELOCITY_DP * density
-    /** 顶部下拉达到 100% 进度所需的拖拽距离：0.62 屏高，让整屏控制台更容易跟手拉出。 */
-    private val topDragSpanPx = screenH * 0.62f
+    private var topDragStartProgress = 0f
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val choreographer: Choreographer = Choreographer.getInstance()
@@ -200,6 +218,65 @@ class GestureController private constructor(
 
     private val state = SystemState()
     private val ui = PanelUiState()
+
+    /** 真实性能采样（自研采样线程 + Shizuku shell）：快照直接写顶视图并刷新。 */
+    private val perfMonitor = PerformanceMonitor(service) { snap ->
+        topView.perfSnapshot = snap
+        onPerfSnapshot(snap)
+        if (topState != TOP_IDLE) topView.invalidate()
+    }
+
+    /** 进程 / 内存读取与一键清理（全部在 Shizuku shell 线程执行，不阻塞主线程）。 */
+    private val processManager = ProcessManager(service)
+
+    /** 用户手动暂停实时采样（仅性能台可见时有效；切页 / 收起面板后自动复位）。 */
+    private var perfUserPaused = false
+    private var debugDemoPerfActive = false
+
+    /** 偏好存储（主题 / 采样 / 白名单 / 截屏），监听与反注册都走同一个实例。 */
+    private val prefs: SharedPreferences = service.getSharedPreferences(Prefs.FILE, Context.MODE_PRIVATE)
+
+    /** 设置项变更 → 主题 / 采样 / 白名单 / 截屏偏好即时同步。 */
+    private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        when (key) {
+            Prefs.KEY_PALETTE_ID, Prefs.KEY_THEME_MODE -> {
+                topView.syncTheme(service)
+                bottomView.syncTheme(service)
+                topView.invalidate()
+                bottomView.invalidate()
+            }
+            Prefs.KEY_PERF_INTERVAL_MS -> {
+                ui.perfIntervalMs = Prefs.perfIntervalMs(service)
+                perfMonitor.updateConfig(ui.perfIntervalMs, ui.thermalWarnC)
+                syncPerfMonitor()
+            }
+            Prefs.KEY_THERMAL_WARN_C -> {
+                ui.thermalWarnC = Prefs.thermalWarnC(service)
+                perfMonitor.updateConfig(ui.perfIntervalMs, ui.thermalWarnC)
+                topView.invalidate()
+            }
+            Prefs.KEY_MEM_WHITELIST -> {
+                ui.memWhitelistPkgs.clear()
+                ui.memWhitelistPkgs.addAll(Prefs.memWhitelist(service))
+                topView.invalidate()
+            }
+            Prefs.KEY_SHOT_COPY_CLIPBOARD -> {
+                state.shotCopyClipboard = Prefs.shotCopyClipboard(service)
+            }
+        }
+    }
+
+    /** 仅 DEBUG：验收广播接收器（Release 为 null，永不注册）。 */
+    private val debugReceiver: BroadcastReceiver? = if (BuildConfig.DEBUG) {
+        object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                onDebugCommand(intent)
+            }
+        }
+    } else {
+        null
+    }
+    private var debugReceiverRegistered = false
 
     private val topView = GestureSurfaceView(context, density, isTop = true)
     private val bottomView = GestureSurfaceView(context, density, isTop = false)
@@ -229,7 +306,6 @@ class GestureController private constructor(
 
     /* ---------- 面板内交互 ---------- */
     private var panelTouch = PT_NONE
-    private var activeSlider = -1
     private var panelDownX = 0f
     private var panelDownY = 0f
     private var panelDownTime = 0L
@@ -239,9 +315,7 @@ class GestureController private constructor(
     private var pressValue = 0
     private var scrollDownY = 0f
     private var scrollStart = 0f
-    private var activeConsoleSlider = -1
     private var pageAnim: AnimEngine.Anim? = null
-    private var tabAnim: AnimEngine.Anim? = null
     private var utilTabAnim: AnimEngine.Anim? = null
     private var utilRippleAnim: AnimEngine.Anim? = null
     private var utilPadActive = false
@@ -254,7 +328,7 @@ class GestureController private constructor(
     private var utilTwoMoved = 0f
     private var utilMoveAccX = 0f
     private var utilMoveAccY = 0f
-    private val hit = ConsoleLayout.Hit()
+    private val hit = Hit()
     private val utilHit = UtilityLayout.Hit()
     private val mediaStore = MediaStore(service)
     private val notifTitlePaint = TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
@@ -269,8 +343,8 @@ class GestureController private constructor(
         textSize = 17f
         typeface = Typeface.create("monospace", Typeface.BOLD)
     }
-    private var sliderAnim: AnimEngine.Anim? = null
-    private val tileAnims = arrayOfNulls<AnimEngine.Anim>(8)
+    private val quickTileAnims = arrayOfNulls<AnimEngine.Anim>(7)
+    private var sheetAnimRef: AnimEngine.Anim? = null
 
     /* ---------- toast ---------- */
     private var toastHideRunnable: Runnable? = null
@@ -292,7 +366,7 @@ class GestureController private constructor(
     /* ---------- hold ---------- */
     private var holdAnchorScreenY = 0f
     private var holdStartMs = 0L
-    private var holdLastMoveMs = 0L
+    private var holdMs = GestureMath.HOLD_DURATION_MS
     private var holdChargeNow = 0f
     private var holdFrameScheduled = false
 
@@ -301,16 +375,7 @@ class GestureController private constructor(
             holdFrameScheduled = false
             if (bottomState != BOTTOM_HOLDING) return
             val now = SystemClock.uptimeMillis()
-            if (holdStartMs == 0L) {
-                if (now - holdLastMoveMs >= HOLD_STILL_DELAY_MS) {
-                    holdStartMs = now
-                    holdAnchorScreenY = bottomLastScreenY
-                }
-                scheduleHoldFrame()
-                return
-            }
             val elapsed = (now - holdStartMs).coerceAtLeast(0L)
-            val holdMs = (Prefs.getInt(service, Prefs.KEY_HOLD_MS, 380).coerceIn(200, 800)).toLong()
             val p = GestureMath.holdProgress(elapsed, holdMs)
             holdChargeNow = p
             bottomView.holdCharge = p
@@ -379,6 +444,536 @@ class GestureController private constructor(
     private var hideForScreenshot = false
     private var toastFullscreen = false
 
+    /* ======================= Wave 3 · 全 UI 动效接线 ======================= */
+
+    /*
+     * 纪律（对齐动画宪章第 8.1 节）
+     * ---------------------------------
+     * 1. **槽位复用 / 稳定态零分配**：每个可动字段配一个固定 `Anim?` 槽位，统一走
+     *    `animEngine.to(slot, …)`；内部 `retarget()` 复用同一个 `Anim` 实例，
+     *    连点 100 次只分配 1 个 `Anim`（预设不变时连求解器都复用）。
+     * 2. **更新回调构造期创建一次**：`AnimEngine.Update` 以字段形式常驻，
+     *    交互路径不再新建 lambda，连「每帧一次的闭包」也不产生。
+     * 3. **静止零帧**：只有差值 > [MOTION_EPS] 才发起动画；值到位时槽位保持
+     *    `active == false`，`AnimEngine` 立即注销 Choreographer 回调。
+     * 4. **可打断**：任何时候重新 `to()` 都从当前呈现值 + 当前速度改目标，无跳变。
+     */
+
+    /* ---------- 顶栏 / 通用按压 ---------- */
+    private var navPosAnim: AnimEngine.Anim? = null
+    private var pressPulseAnim: AnimEngine.Anim? = null
+
+    /** 按压代次：松手动画的 `end` 回调用它校验，连续快速点击时旧回调不会清掉新按压。 */
+    private var pressGen = 0
+
+    /* ---------- 性能台 ---------- */
+    private var perfMetricAnim: AnimEngine.Anim? = null
+    private var perfModeAnim: AnimEngine.Anim? = null
+    private var fanModeAnim: AnimEngine.Anim? = null
+    private var refreshAnim: AnimEngine.Anim? = null
+    private var ramBarAnim: AnimEngine.Anim? = null
+    private val thermalBarAnims = arrayOfNulls<AnimEngine.Anim>(4)
+
+    /* ---------- 全部控制 ---------- */
+    private var briChannelAnim: AnimEngine.Anim? = null
+    private var volChannelAnim: AnimEngine.Anim? = null
+    private var audioRouteAnim: AnimEngine.Anim? = null
+    private var mediaMorphAnim: AnimEngine.Anim? = null
+    private var sliderThumbAnim: AnimEngine.Anim? = null
+
+    /* ---------- 7 大弹层 ---------- */
+    private var sheetWifiAnim: AnimEngine.Anim? = null
+    private var sheetBtAnim: AnimEngine.Anim? = null
+    private var sheetShotCopyAnim: AnimEngine.Anim? = null
+    private var sheetRecInternalAnim: AnimEngine.Anim? = null
+    private var sheetRecMicAnim: AnimEngine.Anim? = null
+    private var sheetRecTargetAnim: AnimEngine.Anim? = null
+    private var sheetRecFpsAnim: AnimEngine.Anim? = null
+
+    /* ---------- 实用工具 ---------- */
+    private var utilTabPosAnim: AnimEngine.Anim? = null
+    private var utilSpeedAnim: AnimEngine.Anim? = null
+    private var utilNaturalAnim: AnimEngine.Anim? = null
+    private var utilHapticAnim: AnimEngine.Anim? = null
+    private var utilKeyFadeAnim: AnimEngine.Anim? = null
+
+    /* ---------- 应用抽屉 ---------- */
+    private var drawerSortAnim: AnimEngine.Anim? = null
+    private var drawerFilterAnim: AnimEngine.Anim? = null
+    private var drawerKbAnim: AnimEngine.Anim? = null
+    private var drawerPickAnim: AnimEngine.Anim? = null
+    private var drawerPressAnim: AnimEngine.Anim? = null
+    private var drawerPressGen = 0
+
+    /* ------------------------- 更新回调（构造期各一次） ------------------------- */
+
+    private val uNavPos = AnimEngine.Update { v -> ui.navIndicatorPos = v.coerceIn(0f, 2f); topView.invalidate() }
+    private val uPress = AnimEngine.Update { v -> ui.pressAnim = v.coerceIn(0f, 1f); topView.invalidate() }
+    private val uPerfMetric = AnimEngine.Update { v -> ui.perfMetricAnim = v.coerceIn(0f, 1f); topView.invalidate() }
+    private val uPerfMode = AnimEngine.Update { v -> ui.perfModeAnim = v.coerceIn(0f, 2f); topView.invalidate() }
+    private val uFanMode = AnimEngine.Update { v -> ui.fanModeAnim = v.coerceIn(0f, 3f); topView.invalidate() }
+    private val uRefresh = AnimEngine.Update { v -> ui.refreshAnim = v.coerceIn(0f, 1f); topView.invalidate() }
+    private val uRamBar = AnimEngine.Update { v -> ui.ramBarAnim = v.coerceIn(0f, 1f); topView.invalidate() }
+    private val uThermal = Array(4) { i ->
+        AnimEngine.Update { v -> ui.thermalBarAnim[i] = v.coerceIn(0f, 1f); topView.invalidate() }
+    }
+    private val uBriChannel = AnimEngine.Update { v -> ui.briChannelAnim = v.coerceIn(0f, 2f); topView.invalidate() }
+    private val uVolChannel = AnimEngine.Update { v -> ui.volChannelAnim = v.coerceIn(0f, 1f); topView.invalidate() }
+    private val uAudioRoute = AnimEngine.Update { v -> ui.audioRouteAnim = v.coerceIn(0f, 2f); topView.invalidate() }
+    private val uMediaMorph = AnimEngine.Update { v -> ui.mediaPlayMorph = v.coerceIn(0f, 1f); topView.invalidate() }
+    private val uSliderThumb = AnimEngine.Update { v -> ui.sliderThumbAnim = v.coerceIn(0f, 1f); topView.invalidate() }
+    private val uSheetWifi = AnimEngine.Update { v -> ui.sheetWifiSwitchAnim = v.coerceIn(0f, 1f); topView.invalidate() }
+    private val uSheetBt = AnimEngine.Update { v -> ui.sheetBtSwitchAnim = v.coerceIn(0f, 1f); topView.invalidate() }
+    private val uSheetShotCopy = AnimEngine.Update { v -> ui.sheetShotCopyAnim = v.coerceIn(0f, 1f); topView.invalidate() }
+    private val uSheetRecInternal = AnimEngine.Update { v -> ui.sheetRecInternalAnim = v.coerceIn(0f, 1f); topView.invalidate() }
+    private val uSheetRecMic = AnimEngine.Update { v -> ui.sheetRecMicAnim = v.coerceIn(0f, 1f); topView.invalidate() }
+    private val uSheetRecTarget = AnimEngine.Update { v -> ui.sheetRecTargetAnim = v.coerceIn(0f, 2f); topView.invalidate() }
+    private val uSheetRecFps = AnimEngine.Update { v -> ui.sheetRecFpsAnim = v.coerceIn(0f, 1f); topView.invalidate() }
+    private val uUtilTabPos = AnimEngine.Update { v -> ui.utilTabPos = v.coerceIn(0f, 1f); topView.invalidate() }
+    private val uUtilSpeed = AnimEngine.Update { v -> ui.utilSpeedAnim = v.coerceIn(0f, 2f); topView.invalidate() }
+    private val uUtilNatural = AnimEngine.Update { v -> ui.utilNaturalAnim = v.coerceIn(0f, 1f); topView.invalidate() }
+    private val uUtilHaptic = AnimEngine.Update { v -> ui.utilHapticAnim = v.coerceIn(0f, 1f); topView.invalidate() }
+    private val uUtilKeyFade = AnimEngine.Update { v -> ui.utilKeyFade = v.coerceIn(0f, 1f); topView.invalidate() }
+    private val uDrawerSort = AnimEngine.Update { v -> drawerUi.sortAnim = v.coerceIn(0f, 2f); bottomView.invalidate() }
+    private val uDrawerFilter = AnimEngine.Update { v -> drawerUi.filterAnim = v.coerceIn(0f, 2f); bottomView.invalidate() }
+    private val uDrawerKb = AnimEngine.Update { v -> drawerUi.kbAnim = v.coerceIn(0f, 1f); bottomView.invalidate() }
+    private val uDrawerPick = AnimEngine.Update { v -> drawerUi.pickAnim = v.coerceIn(0f, 1f); bottomView.invalidate() }
+    private val uDrawerPress = AnimEngine.Update { v -> drawerUi.pressAnim = v.coerceIn(0f, 1f); bottomView.invalidate() }
+
+    /* --------------------------- 惯性滚动（3 个列表） --------------------------- */
+
+    /**
+     * 惯性滚动槽位：位置 / EMA 速度 / 逐帧 stepper 三件套。
+     *
+     * 构造期一次性创建（含 stepper 与三个 lambda），滚动期 **零分配**：
+     * - 手指按下立刻 [stop]，随时可打断；
+     * - 松手 [release] 用指数摩擦（≈350~550ms 停稳，≤1s 强制停下）；
+     * - 停稳那一帧 stepper 返回 `false`，`AnimEngine` 立即注销帧回调 → 静止零唤醒。
+     */
+    private inner class FlingSlot(
+        private val minOf: () -> Float,
+        private val maxOf: () -> Float,
+        private val applyPos: (Float) -> Unit,
+    ) {
+        private val scroller = FlingScroller()
+        private var lastY = 0f
+        private var lastTime = 0L
+        private var vel = 0f
+        private val stepper = AnimEngine.Stepper { dt ->
+            val alive = scroller.step(dt)
+            applyPos(scroller.position)
+            alive
+        }
+
+        /** 手指按下：立刻停住惯性并重置速度估算。 */
+        fun stop() {
+            scroller.stop()
+            animEngine.removeStepper(stepper)
+        }
+
+        /** 开始一次纵向拖动的速度采样（同时确保上一次惯性已停）。 */
+        fun begin(y: Float, time: Long) {
+            stop()
+            lastY = y
+            lastTime = time
+            vel = 0f
+        }
+
+        /** 拖动中：25% / 75% 指数平滑，去掉逐点抖动（零分配）。 */
+        fun track(y: Float, time: Long) {
+            val dt = time - lastTime
+            if (dt > 0) {
+                val inst = (lastY - y) / (dt / 1000f)
+                vel = vel * 0.25f + inst * 0.75f
+                lastY = y
+                lastTime = time
+            }
+        }
+
+        /** 松手：从当前位移与瞬时速度启动甩动（速度太小则不动，绝不抖一下）。 */
+        fun release(pos: Float) {
+            val lo = minOf()
+            val hi = maxOf()
+            if (hi - lo < 1f) {
+                stop()
+                return
+            }
+            scroller.start(pos, vel, lo, hi)
+            if (scroller.active) animEngine.addStepper(stepper) else applyPos(scroller.position)
+        }
+    }
+
+    private val notifsFling = FlingSlot(
+        minOf = { 0f },
+        maxOf = { topView.ensureNotifsLayout(ui)?.maxScroll ?: 0f },
+        applyPos = { p -> ui.notifsScrollY = p; topView.invalidate() },
+    )
+    private val sheetFling = FlingSlot(
+        minOf = { 0f },
+        maxOf = { topView.ensureSheetLayout(ui.activeSheet, sheetItemCount())?.maxScroll ?: 0f },
+        applyPos = { p -> ui.sheetScrollY = p; topView.invalidate() },
+    )
+    private val drawerFling = FlingSlot(
+        minOf = { 0f },
+        maxOf = { drawerUi.maxScroll },
+        applyPos = { p -> drawerUi.scrollY = p; bottomView.invalidate() },
+    )
+
+    /* ------------------------------ 通用驱动工具 ------------------------------ */
+
+    /** 差值是否还需要一次动画（≤ [MOTION_EPS] 视为已到位，不排帧）。 */
+    private fun needsMotion(cur: Float, target: Float): Boolean = abs(cur - target) > MOTION_EPS
+
+    /**
+     * 复用槽位把 [cur] 平滑推向 [target]。
+     *
+     * 已经静止且到位 / 已在跑且已收在终值附近时 **原样返回、不注册帧回调**，
+     * 保证「状态没变 → 一帧都不多画」。
+     */
+    private fun driveSlot(
+        slot: AnimEngine.Anim?,
+        cur: Float,
+        target: Float,
+        preset: SpringPreset,
+        update: AnimEngine.Update,
+    ): AnimEngine.Anim? {
+        // 在跑就以呈现值为起点（继承速度）；静止就以状态字段为起点
+        val from = if (slot != null && slot.isActive) slot.value else cur
+        if (!needsMotion(from, target)) return slot
+        return animEngine.to(slot, from, target, preset, update = update)
+    }
+
+    /** [driveSlot] 的 EXPRESSIVE_FAST 档快捷入口（开关 / 分段 / 按压 / 渠道胶囊）。 */
+    private fun driveFast(
+        slot: AnimEngine.Anim?,
+        cur: Float,
+        target: Float,
+        update: AnimEngine.Update,
+    ): AnimEngine.Anim? = driveSlot(slot, cur, target, SpringPreset.EXPRESSIVE_FAST, update)
+
+    /** 风扇模式原始值 → 分段下标（0 关闭 / 1 安静 / 2 智能 / 3 强冷）。 */
+    private fun fanModeToIndex(mode: Int): Int {
+        val values = PerfBenchLayout.FAN_VALUES
+        for (i in values.indices) if (values[i] == mode) return i
+        return 2
+    }
+
+    /* --------------------------- 系统动画设置 / 静止纪律 --------------------------- */
+
+    /** 面板展开 / 最近任务 / 抽屉打开前统一同步系统「动画程序时长缩放」。 */
+    private fun syncMotionScale() {
+        runCatching { animEngine.syncSystemScale(service) }
+    }
+
+    /**
+     * 首次展开面板时把所有离散状态一次性同步到对应浮点位置（**不播入场动画**）。
+     *
+     * 这一步专治「打开瞬间指示器从旧位置滑一小段」的错帧：胶囊、分段、开关、
+     * 进度条在首帧就落在真实状态上，之后只有用户操作或系统状态变化才动。
+     */
+    private fun seedPanelMotionState() {
+        cancelMotionSlots()
+        ui.pressAnim = 0f
+        ui.sliderThumbAnim = 0f
+        ui.navIndicatorPos = ui.page.coerceIn(PagerRules.PAGE_PERF, PagerRules.PAGE_NOTIFS).toFloat()
+        ui.perfMetricAnim = ui.perfMetricTab.toFloat()
+        ui.perfModeAnim = state.perfMode.coerceIn(0, 2).toFloat()
+        ui.fanModeAnim = fanModeToIndex(state.fanMode).toFloat()
+        ui.refreshAnim = if (state.refreshHz >= 90) 1f else 0f
+        ui.briChannelAnim = ui.briChannel.toFloat()
+        ui.volChannelAnim = ui.volChannel.toFloat()
+        ui.audioRouteAnim = state.audioRoute.coerceIn(0, 2).toFloat()
+        ui.mediaPlayMorph = if (mediaStore.playing) 1f else 0f
+        ui.utilTabPos = ui.utilTab.toFloat()
+        ui.utilSpeedAnim = ui.utilSpeed.coerceIn(0, 2).toFloat()
+        ui.utilNaturalAnim = if (ui.utilNatural) 1f else 0f
+        ui.utilHapticAnim = if (ui.utilHaptic) 1f else 0f
+        seedSheetMotionState()
+        // 遥测进度条复位成「未初始化哨兵」：下一个快照到达时直接取实时值，不从 0 爬升。
+        ui.ramBarAnim = -1f
+        for (i in 0..3) ui.thermalBarAnim[i] = -1f
+    }
+
+    /**
+     * 弹层开关 / 分段直接对齐系统状态。
+     *
+     * 弹层画笔（SheetsPainter）对这些字段**没有布尔兜底**，位置到哪就画到哪，
+     * 因此打开弹层前必须先落位，否则会出现「开关停在反面」的错帧。
+     */
+    private fun seedSheetMotionState() {
+        sheetWifiAnim?.let { animEngine.cancel(it) }
+        sheetBtAnim?.let { animEngine.cancel(it) }
+        sheetShotCopyAnim?.let { animEngine.cancel(it) }
+        sheetRecInternalAnim?.let { animEngine.cancel(it) }
+        sheetRecMicAnim?.let { animEngine.cancel(it) }
+        sheetRecTargetAnim?.let { animEngine.cancel(it) }
+        sheetRecFpsAnim?.let { animEngine.cancel(it) }
+        ui.sheetWifiSwitchAnim = if (state.wifiOn) 1f else 0f
+        ui.sheetBtSwitchAnim = if (state.btOn) 1f else 0f
+        ui.sheetShotCopyAnim = if (state.shotCopyClipboard) 1f else 0f
+        ui.sheetRecInternalAnim = if (state.recordInternal) 1f else 0f
+        ui.sheetRecMicAnim = if (state.recordMic) 1f else 0f
+        ui.sheetRecTargetAnim = state.recordTarget.coerceIn(0, 2).toFloat()
+        ui.sheetRecFpsAnim = if (state.recordFps >= 50) 1f else 0f
+    }
+
+    /** 收起 / 销毁：取消全部面板动效槽位（槽位保留复用，只取消飞行中的动画）。 */
+    private fun cancelMotionSlots() {
+        navPosAnim?.let { animEngine.cancel(it) }
+        pressPulseAnim?.let { animEngine.cancel(it) }
+        perfMetricAnim?.let { animEngine.cancel(it) }
+        perfModeAnim?.let { animEngine.cancel(it) }
+        fanModeAnim?.let { animEngine.cancel(it) }
+        refreshAnim?.let { animEngine.cancel(it) }
+        ramBarAnim?.let { animEngine.cancel(it) }
+        for (i in 0..3) thermalBarAnims[i]?.let { animEngine.cancel(it) }
+        briChannelAnim?.let { animEngine.cancel(it) }
+        volChannelAnim?.let { animEngine.cancel(it) }
+        audioRouteAnim?.let { animEngine.cancel(it) }
+        mediaMorphAnim?.let { animEngine.cancel(it) }
+        sliderThumbAnim?.let { animEngine.cancel(it) }
+        utilTabPosAnim?.let { animEngine.cancel(it) }
+        utilSpeedAnim?.let { animEngine.cancel(it) }
+        utilNaturalAnim?.let { animEngine.cancel(it) }
+        utilHapticAnim?.let { animEngine.cancel(it) }
+        utilKeyFadeAnim?.let { animEngine.cancel(it) }
+        sheetWifiAnim?.let { animEngine.cancel(it) }
+        sheetBtAnim?.let { animEngine.cancel(it) }
+        sheetShotCopyAnim?.let { animEngine.cancel(it) }
+        sheetRecInternalAnim?.let { animEngine.cancel(it) }
+        sheetRecMicAnim?.let { animEngine.cancel(it) }
+        sheetRecTargetAnim?.let { animEngine.cancel(it) }
+        sheetRecFpsAnim?.let { animEngine.cancel(it) }
+    }
+
+    /** 抽屉收起：取消抽屉动效槽位并停掉惯性。 */
+    private fun cancelDrawerMotionSlots() {
+        drawerSortAnim?.let { animEngine.cancel(it) }
+        drawerFilterAnim?.let { animEngine.cancel(it) }
+        drawerKbAnim?.let { animEngine.cancel(it) }
+        drawerPickAnim?.let { animEngine.cancel(it) }
+        drawerPressAnim?.let { animEngine.cancel(it) }
+        drawerFling.stop()
+    }
+
+    /** 抽屉打开：排序 / 筛选 / 键盘 / 弹层 / 按压一并落位（同样不播入场乱动）。 */
+    private fun seedDrawerMotionState() {
+        cancelDrawerMotionSlots()
+        drawerUi.sortAnim = drawerUi.sort.toFloat()
+        drawerUi.filterAnim = drawerUi.filter.toFloat()
+        drawerUi.kbAnim = 0f
+        drawerUi.pickAnim = 0f
+        drawerUi.pressAnim = 0f
+    }
+
+    /** 排序 / 筛选切换：分指示用 EXPRESSIVE_FAST 滑过去（列表同时回到顶部）。 */
+    private fun driveDrawerSort(index: Int) {
+        drawerSortAnim = driveFast(drawerSortAnim, drawerUi.sortAnim, index.toFloat(), uDrawerSort)
+    }
+
+    private fun driveDrawerFilter(index: Int) {
+        drawerFilterAnim = driveFast(drawerFilterAnim, drawerUi.filterAnim, index.toFloat(), uDrawerFilter)
+    }
+
+    /** 搜索框聚焦 / 失焦：键盘升降用 EXPRESSIVE_SPATIAL。 */
+    private fun setDrawerSearchFocus(focused: Boolean) {
+        if (drawerUi.searchFocused == focused) return
+        drawerUi.searchFocused = focused
+        drawerKbAnim = driveSlot(
+            drawerKbAnim, drawerUi.kbAnim, if (focused) 1f else 0f, SpringPreset.EXPRESSIVE_SPATIAL, uDrawerKb,
+        )
+    }
+
+    /** 列表回到顶部（同时收住惯性，避免「刚归零又被甩走」）。 */
+    private fun resetDrawerScroll() {
+        drawerFling.stop()
+        drawerUi.scrollY = 0f
+    }
+
+    /* ------------------------------ 按压脉冲 ------------------------------ */
+
+    /** 命中瞬间：脉冲 0 → 1（EXPRESSIVE_FAST），给出干脆的压缩回弹起点。 */
+    private fun beginPressPulse() {
+        pressGen++
+        // 已在峰位（连点 / 上一脉冲还没落完）：不重复排帧
+        if (ui.pressAnim >= 0.999f) return
+        pressPulseAnim = animEngine.to(
+            pressPulseAnim, ui.pressAnim, 1f, SpringPreset.EXPRESSIVE_FAST, update = uPress,
+        )
+    }
+
+    /**
+     * 松手：业务动作已分发后让脉冲平滑弹回 0，**结束时**才清理 `pressed*`。
+     *
+     * [clearNow] = true 用于「拖动打断按压」：索引立刻清掉，脉冲无痕归零。
+     * 结尾回调用 [pressGen] 代次校验 —— 连续快速点击时，上一个动画的 `end`
+     * 绝不会把新按下的索引清掉。
+     */
+    private fun releasePressPulse(clearNow: Boolean = false) {
+        if (clearNow) {
+            // 拖动打断：索引立刻清掉，脉冲无痕归零，一帧都不多排
+            clearPressState()
+            ui.pressAnim = 0f
+            pressPulseAnim?.takeIf { it.isActive }?.let { animEngine.cancel(it) }
+            return
+        }
+        val gen = pressGen
+        if (ui.pressAnim <= MOTION_EPS) {
+            ui.pressAnim = 0f
+            clearPressState()
+            return
+        }
+        pressPulseAnim = animEngine.to(
+            pressPulseAnim, ui.pressAnim, 0f, SpringPreset.EXPRESSIVE_FAST,
+            update = uPress,
+            end = {
+                ui.pressAnim = 0f
+                if (gen == pressGen) {
+                    clearPressState()
+                    topView.invalidate()
+                }
+            },
+        )
+    }
+
+    /** 抽屉按压：按下 0 → 1。 */
+    private fun beginDrawerPress() {
+        drawerPressGen++
+        if (drawerUi.pressAnim >= 0.999f) return
+        drawerPressAnim = animEngine.to(
+            drawerPressAnim, drawerUi.pressAnim, 1f, SpringPreset.EXPRESSIVE_FAST, update = uDrawerPress,
+        )
+    }
+
+    /** 抽屉按压：松手弹回 0，结束时（代次校验）清理按压索引。 */
+    private fun releaseDrawerPress(clearNow: Boolean = false) {
+        if (clearNow) {
+            clearDrawerPress()
+            drawerUi.pressAnim = 0f
+            drawerPressAnim?.takeIf { it.isActive }?.let { animEngine.cancel(it) }
+            return
+        }
+        val gen = drawerPressGen
+        if (drawerUi.pressAnim <= MOTION_EPS) {
+            drawerUi.pressAnim = 0f
+            clearDrawerPress()
+            return
+        }
+        drawerPressAnim = animEngine.to(
+            drawerPressAnim, drawerUi.pressAnim, 0f, SpringPreset.EXPRESSIVE_FAST,
+            update = uDrawerPress,
+            end = {
+                drawerUi.pressAnim = 0f
+                if (gen == drawerPressGen) clearDrawerPress()
+            },
+        )
+    }
+
+    /* --------------------------- 顶栏滑动胶囊 / 拖动跟手 --------------------------- */
+
+    /** 切页：胶囊用 EXPRESSIVE_SPATIAL 滑到新页（与切页弹簧同一帧起跑）。 */
+    private fun driveNavIndicator(page: Int) {
+        val p = page.coerceIn(PagerRules.PAGE_PERF, PagerRules.PAGE_NOTIFS).toFloat()
+        navPosAnim = driveSlot(navPosAnim, ui.navIndicatorPos, p, SpringPreset.EXPRESSIVE_SPATIAL, uNavPos)
+    }
+
+    /** 松手 / 取消：胶囊从跟手偏移无缝弹回当前页。 */
+    private fun settleNavIndicator() = driveNavIndicator(ui.page)
+
+    /**
+     * 横向拖页跟手：胶囊实时轻微偏移 `page - dragPx / (w · 0.45)`。
+     *
+     * 只做位置跟随（不排帧），松手后由 [driveNavIndicator] 的弹簧接手，无跳变。
+     */
+    private fun onPageDrag(px: Float) {
+        ui.pageDragPx = px
+        val span = designW * 0.45f
+        if (span > 0.001f) {
+            val base = ui.page.coerceIn(PagerRules.PAGE_PERF, PagerRules.PAGE_NOTIFS)
+            ui.navIndicatorPos = (base - px / span).coerceIn(0f, 2f)
+        }
+        topView.invalidate()
+    }
+
+    /* --------------------------- 性能台遥测平滑 --------------------------- */
+
+    /**
+     * 新快照到达：内存分段条与 4 条热区进度用 EXPRESSIVE_EFFECTS 温柔跟进（约 225ms 停稳）。
+     *
+     * 首帧（槽位值为 `-1f` 哨兵）直接落位，绝不出现「进度条从 0 爬升」的回归；
+     * 差值 ≤ [MOTION_EPS] 时不排帧，遥测静止期零唤醒。
+     */
+    private fun onPerfSnapshot(snap: PerfSnapshot) {
+        if (topState != TOP_OPEN || ui.page != PagerRules.PAGE_PERF) return
+        val ramTarget = (snap.memPercent / 100f).coerceIn(0f, 1f)
+        if (ui.ramBarAnim < 0f) {
+            ui.ramBarAnim = ramTarget
+        } else if (needsMotion(ui.ramBarAnim, ramTarget)) {
+            ramBarAnim = animEngine.to(
+                ramBarAnim, ui.ramBarAnim, ramTarget,
+                SpringPreset.EXPRESSIVE_EFFECTS, update = uRamBar,
+            )
+        }
+        driveThermal(0, snap.cpuTempC)
+        driveThermal(1, snap.gpuTempC)
+        driveThermal(2, snap.batteryTempC)
+        driveThermal(3, snap.skinTempC)
+    }
+
+    /** 单条热区：有效温度 (t - 25) / 55 归一到 0.04..1；无温度立刻退回 `-1f` 兜底。 */
+    private fun driveThermal(index: Int, tempC: Float?) {
+        if (tempC == null) {
+            thermalBarAnims[index]?.let { animEngine.cancel(it) }
+            if (ui.thermalBarAnim[index] >= 0f) ui.thermalBarAnim[index] = -1f
+            return
+        }
+        val target = ((tempC - 25f) / 55f).coerceIn(0.04f, 1f)
+        if (ui.thermalBarAnim[index] < 0f) {
+            ui.thermalBarAnim[index] = target
+            return
+        }
+        if (!needsMotion(ui.thermalBarAnim[index], target)) return
+        thermalBarAnims[index] = animEngine.to(
+            thermalBarAnims[index], ui.thermalBarAnim[index], target,
+            SpringPreset.EXPRESSIVE_EFFECTS, update = uThermal[index],
+        )
+    }
+
+    /**
+     * 系统状态变化 → 面板内所有离散指示器平滑跟随（不再瞬间跳变）。
+     *
+     * 全部走 [driveFast]（EXPRESSIVE_FAST，约 166ms 收尾、过冲 < 0.01%）：
+     * 只有真的变了才排帧，静置期间一次 Choreographer 回调都不会发生。
+     */
+    private fun syncMotionFromState() {
+        perfModeAnim = driveFast(perfModeAnim, ui.perfModeAnim, state.perfMode.coerceIn(0, 2).toFloat(), uPerfMode)
+        fanModeAnim = driveFast(fanModeAnim, ui.fanModeAnim, fanModeToIndex(state.fanMode).toFloat(), uFanMode)
+        refreshAnim = driveFast(refreshAnim, ui.refreshAnim, if (state.refreshHz >= 90) 1f else 0f, uRefresh)
+        audioRouteAnim = driveFast(
+            audioRouteAnim, ui.audioRouteAnim, state.audioRoute.coerceIn(0, 2).toFloat(), uAudioRoute,
+        )
+        sheetWifiAnim = driveFast(sheetWifiAnim, ui.sheetWifiSwitchAnim, if (state.wifiOn) 1f else 0f, uSheetWifi)
+        sheetBtAnim = driveFast(sheetBtAnim, ui.sheetBtSwitchAnim, if (state.btOn) 1f else 0f, uSheetBt)
+        sheetShotCopyAnim = driveFast(
+            sheetShotCopyAnim, ui.sheetShotCopyAnim, if (state.shotCopyClipboard) 1f else 0f, uSheetShotCopy,
+        )
+        sheetRecInternalAnim = driveFast(
+            sheetRecInternalAnim, ui.sheetRecInternalAnim, if (state.recordInternal) 1f else 0f, uSheetRecInternal,
+        )
+        sheetRecMicAnim = driveFast(
+            sheetRecMicAnim, ui.sheetRecMicAnim, if (state.recordMic) 1f else 0f, uSheetRecMic,
+        )
+        sheetRecTargetAnim = driveFast(
+            sheetRecTargetAnim, ui.sheetRecTargetAnim, state.recordTarget.coerceIn(0, 2).toFloat(), uSheetRecTarget,
+        )
+        sheetRecFpsAnim = driveFast(
+            sheetRecFpsAnim, ui.sheetRecFpsAnim, if (state.recordFps >= 50) 1f else 0f, uSheetRecFps,
+        )
+        mediaMorphAnim = driveFast(
+            mediaMorphAnim, ui.mediaPlayMorph, if (mediaStore.playing) 1f else 0f, uMediaMorph,
+        )
+    }
+
     init {
         topView.systemState = state
         topView.panelUi = ui
@@ -392,8 +987,30 @@ class GestureController private constructor(
         topView.touchHandler = { event -> onTopTouch(event) }
         bottomView.touchHandler = { event -> onBottomTouch(event) }
         topView.mediaStore = mediaStore
-        mediaStore.onChange = { if (topState == TOP_OPEN || topState == TOP_SETTLING) topView.invalidate() }
+        mediaStore.onChange = {
+            if (topState == TOP_OPEN || topState == TOP_SETTLING) {
+                // 播放键形态 0f（暂停·正圆）↔ 1f（播放中·胶囊）用 FAST 弹簧变形，不再硬切
+                if (topState == TOP_OPEN) {
+                    mediaMorphAnim = driveFast(
+                        mediaMorphAnim, ui.mediaPlayMorph,
+                        if (mediaStore.playing) 1f else 0f, uMediaMorph,
+                    )
+                }
+                topView.invalidate()
+            }
+        }
         NotificationStore.onChange = { onNotificationsChanged() }
+
+        // 主题（6 套色板 × 日夜）与采样 / 白名单 / 截屏偏好首帧同步
+        topView.syncTheme(service)
+        bottomView.syncTheme(service)
+        ui.perfIntervalMs = Prefs.perfIntervalMs(service)
+        ui.thermalWarnC = Prefs.thermalWarnC(service)
+        ui.memWhitelistPkgs.clear()
+        ui.memWhitelistPkgs.addAll(Prefs.memWhitelist(service))
+        state.shotCopyClipboard = Prefs.shotCopyClipboard(service)
+        runCatching { prefs.registerOnSharedPreferenceChangeListener(prefListener) }
+        registerDebugReceiver()
 
         system = SystemController(
             context = service,
@@ -442,7 +1059,6 @@ class GestureController private constructor(
         }
         attached = ok
         if (ok) {
-            topView.layoutPanel()
             Log.i(TAG, "gesture overlay attached: display=$displayId ${screenW}x${screenH} density=$density sf=$sfDisplayId")
         }
     }
@@ -459,7 +1075,7 @@ class GestureController private constructor(
     private fun refreshWindows() {
         if (!attached) return
         val topActive = topState != TOP_IDLE
-        val bottomActive = bottomState != BOTTOM_IDLE
+        val bottomActive = bottomState != BOTTOM_IDLE || bottomView.drawerActive
         val topExpanded = topActive
         val bottomExpanded = bottomActive || toastFullscreen
         val topTouchable = !topPassthrough && !bottomActive && !hideForScreenshot
@@ -506,71 +1122,43 @@ class GestureController private constructor(
         }
     }
 
-    /* ======================= 滑块按压 / 磁贴动画 ======================= */
+    /* ======================= 快捷磁贴开关动画 ======================= */
 
-    private fun animateSliderPress(down: Boolean) {
-        sliderAnim?.let { animEngine.cancel(it) }
-        val target = if (down) 1f else 0f
-        val anim = animEngine.animate(
-            start = ui.sliderPressAnim,
-            target = target,
-            preset = SpringPreset.FAST,
-            update = {
-                ui.sliderPressAnim = it.coerceIn(0f, 1f)
-                topView.invalidate()
-            },
-            end = { sliderAnim = null },
-        )
-        sliderAnim = if (anim.isActive) anim else null
-    }
-
-    private fun syncTileAnimations(animate: Boolean) {
-        for (i in 0 until 6) {
-            val target = if (state.quickOn(i)) 1f else 0f
+    /** 7 张快捷磁贴的开关色过渡（`Spring.FAST` 平滑插值；`animate=false` 直接吸附）。 */
+    private fun syncQuickTileAnimations(animate: Boolean) {
+        for (i in 0 until 7) {
+            val target = if (i <= 5) {
+                if (state.quickOn(i)) 1f else 0f
+            } else {
+                if (state.screenMode == 0) 1f else 0f
+            }
             if (!animate) {
-                tileAnims[i]?.let { animEngine.cancel(it) }
-                tileAnims[i] = null
-                ui.tileOnAnim[i] = target
+                quickTileAnims[i]?.let { animEngine.cancel(it) }
+                quickTileAnims[i] = null
+                ui.quickTileAnim[i] = target
                 continue
             }
-            if (abs(ui.tileOnAnim[i] - target) <= 0.001f) continue
-            tileAnims[i]?.let { animEngine.cancel(it) }
+            if (abs(ui.quickTileAnim[i] - target) <= 0.001f) continue
+            quickTileAnims[i]?.let { animEngine.cancel(it) }
             val anim = animEngine.animate(
-                start = ui.tileOnAnim[i],
+                start = ui.quickTileAnim[i],
                 target = target,
                 preset = SpringPreset.FAST,
                 update = { v ->
-                    ui.tileOnAnim[i] = v.coerceIn(0f, 1f)
+                    ui.quickTileAnim[i] = v.coerceIn(0f, 1f)
                     topView.invalidate()
                 },
-                end = { tileAnims[i] = null },
+                end = { quickTileAnims[i] = null },
             )
-            tileAnims[i] = if (anim.isActive) anim else null
+            quickTileAnims[i] = if (anim.isActive) anim else null
         }
-    }
-
-    private fun pulseTile(index: Int) {
-        ui.pulseTile = index
-        ui.pulseScale = 0.955f
-        animEngine.animate(
-            start = 0.955f,
-            target = 1f,
-            preset = SpringPreset.FAST,
-            update = {
-                ui.pulseScale = it
-                topView.invalidate()
-            },
-            end = {
-                ui.pulseTile = -1
-                ui.pulseScale = 1f
-                topView.invalidate()
-            },
-        )
     }
 
     private fun onSystemStateChanged() {
         if (topState == TOP_OPEN || topState == TOP_SETTLING) {
-            syncTileAnimations(animate = topState == TOP_OPEN)
+            syncQuickTileAnimations(animate = topState == TOP_OPEN)
+            // 面板内的分段 / 开关 / 媒体形态全部平滑跟随（不再是布尔硬切）
+            if (topState == TOP_OPEN) syncMotionFromState()
             topView.invalidate()
         }
     }
@@ -635,6 +1223,7 @@ class GestureController private constructor(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 topDownX = event.x
+                topView.requestUnbufferedDispatch(event)
                 topDownY = event.y
                 topDownTime = event.eventTime
                 topLastY = event.y
@@ -652,54 +1241,43 @@ class GestureController private constructor(
                     pressKind = PK_NONE
                     pressIndex = -1
                     pressValue = 0
+                    // 手指落下立刻接管：任何惯性滚动当场停住（随时可打断），按压态清干净
+                    notifsFling.stop()
+                    sheetFling.stop()
+                    clearPressState()
                     settlePageAnimations()
 
-                    // 录屏设置弹层（模态）
-                    if (ui.recordSheetOpen) {
-                        val lay = topView.ensureRecordSheetLayout()
-                        if (lay != null && lay.hit(dx, dy, hit)) {
-                            if (hit.kind != RecordSheetLayout.HIT_INSIDE && hit.kind != RecordSheetLayout.HIT_OUTSIDE) {
-                                panelTouch = PT_PRESS
-                                pressKind = PK_SHEET
-                                pressIndex = hit.kind
-                                pressValue = hit.value
-                                ui.sheetPressed = hit.kind
-                                ui.sheetPressedValue = hit.value
-                                topView.invalidate()
-                                return true
-                            }
-                        }
+                    // 0 · 模态弹层最优先：打开期间任何触摸都不穿透到底层页面
+                    if (ui.activeSheet != SheetLayouts.SHEET_NONE) {
+                        if (handleSheetDown(dx, dy)) return true
                         panelTouch = PT_PANEL
                         return true
                     }
 
-                    // 顶栏（页导航 / 关闭）
+                    // 1 · 公共顶栏：页导航 / 采样暂停 / 主题 / 关闭
                     val tb = topView.topbarLayout()
-                    if (tb != null) {
-                        val navTarget = tb.hitNav(dx, dy, hit)
-                        if (navTarget >= 0) {
-                            panelTouch = PT_PRESS
-                            pressKind = PK_NAV
-                            pressIndex = hit.index
-                            pressValue = navTarget
-                            ui.pressedNav = navTarget
-                            topView.invalidate()
-                            return true
+                    if (tb != null && tb.hitTest(dx, dy, hit)) {
+                        panelTouch = PT_PRESS
+                        pressKind = PK_TOPBAR
+                        pressIndex = hit.kind
+                        pressValue = hit.value
+                        when (hit.kind) {
+                            TopbarLayout.HIT_NAV -> ui.pressedNav = hit.value
+                            TopbarLayout.HIT_SAMPLE -> ui.pressedSample = true
+                            TopbarLayout.HIT_THEME -> ui.pressedTheme = true
+                            TopbarLayout.HIT_CLOSE -> ui.pressedClose = true
                         }
-                        if (tb.hitClose(dx, dy)) {
-                            panelTouch = PT_PRESS
-                            pressKind = PK_CLOSE
-                            ui.pressedClose = true
-                            topView.invalidate()
-                            return true
-                        }
+                        beginPressPulse()
+                        topView.invalidate()
+                        return true
                     }
 
+                    // 2 · 当前页交互
                     val handled = when (ui.page) {
-                        1 -> handleConsoleDown(dx, dy)
-                        2 -> handleNotifsDown(dx, dy)
-                        3 -> handleUtilityDown(dx, dy)
-                        else -> handleMainDown(dx, dy)
+                        PagerRules.PAGE_CONTROL -> handleControlDown(dx, dy)
+                        PagerRules.PAGE_NOTIFS -> handleNotifsDown(dx, dy)
+                        PagerRules.PAGE_UTILITY -> handleUtilityDown(dx, dy)
+                        else -> handlePerfDown(dx, dy)
                     }
                     if (handled) return true
                     panelTouch = PT_PANEL
@@ -717,6 +1295,7 @@ class GestureController private constructor(
                     topView.invalidate()
                     topVelocity = vel * screenH
                 }
+                topDragStartProgress = topProgress
                 topState = TOP_DRAGGING
                 refreshWindows()
                 return true
@@ -748,7 +1327,7 @@ class GestureController private constructor(
                     topLastTime = event.eventTime
                 }
                 val dy = y - topDownY
-                val p = GestureMath.topProgress(dy, slopPx, topDragSpanPx + slopPx)
+                val p = GestureMath.dragTop(topDragStartProgress, dy, slopPx, screenH.toFloat())
                 val crossed = p >= GestureMath.TOP_OPEN_THRESHOLD
                 if (crossed && !topThresholdTicked) {
                     tickHaptic()
@@ -798,152 +1377,170 @@ class GestureController private constructor(
         return true
     }
 
-    private fun handleMainDown(dx: Float, dy: Float): Boolean {
-        val lay = topView.panelLayout
-        val hitTile = lay.hitTile(dx, dy)
-        if (hitTile >= 0) {
-            panelTouch = PT_PRESS
-            pressKind = PK_TILE
-            pressIndex = hitTile
-            ui.pressedTile = hitTile
-            topView.invalidate()
-            return true
-        }
-        val hitBtn = lay.hitButton(dx, dy)
-        if (hitBtn >= 0) {
-            panelTouch = PT_PRESS
-            pressKind = PK_MAIN_BTN
-            pressIndex = hitBtn
-            ui.pressedButton = hitBtn
-            topView.invalidate()
-            return true
-        }
-        val hitSlider = lay.hitSlider(dx, dy)
-        if (hitSlider >= 0) {
-            panelTouch = PT_SLIDER
-            activeSlider = hitSlider
-            ui.draggingSlider = hitSlider
-            animateSliderPress(true)
-            applySliderFromTouch(hitSlider, dx)
-            topView.invalidate()
-            return true
-        }
-        val m = lay.hitMedia(dx, dy)
-        if (m == 4 && mediaStore.hasSession) {
-            panelTouch = PT_MEDIA_PROGRESS
-            ui.mediaSeeking = true
-            ui.mediaSeekRatio = lay.mediaRatioAt(dx)
-            topView.invalidate()
-            return true
-        } else if ((m == 1 || m == 2 || m == 3) && mediaStore.hasSession) {
-            val idx = when (m) { 1 -> 0; 2 -> 1; else -> 2 }
-            panelTouch = PT_PRESS
-            pressKind = PK_MEDIA
-            pressIndex = idx
-            ui.pressedMedia = idx
-            topView.invalidate()
-            return true
-        }
-        return false
+    /* ---------- 页 0 · 性能检测台 ---------- */
+
+    private fun handlePerfDown(dx: Float, dy: Float): Boolean {
+        val lay = topView.ensurePerfLayout() ?: return false
+        if (!lay.hitTest(dx, dy, hit)) return false
+        panelTouch = PT_PRESS
+        pressKind = PK_PAGE_HIT
+        pressIndex = hit.index
+        pressValue = hit.value
+        setPagePress(hit.kind, hit.index, hit.value)
+        return true
     }
 
-    private fun handleConsoleDown(dx: Float, dy: Float): Boolean {
-        val lay = topView.ensureConsoleLayout(ui.tab) ?: return false
-        if (lay.hitHeader(dx, dy, hit)) {
-            panelTouch = PT_PRESS
-            pressKind = PK_CONSOLE_TAB
-            pressIndex = hit.index
-            ui.pressedConsoleKind = ConsolePainter.PK_HEADER
-            ui.pressedConsoleIndex = 1 + hit.index
-            topView.invalidate()
-            return true
-        }
-        if (dy >= lay.bodyTop && dy <= lay.bodyBottom && dx >= lay.bodyL && dx <= lay.bodyR) {
-            if (lay.hitBody(dx, dy + ui.consoleScrollY, hit)) {
-                when (hit.kind) {
-                    ConsoleLayout.HIT_SEG -> {
-                        panelTouch = PT_PRESS
-                        pressKind = PK_CONSOLE_SEG
-                        pressIndex = hit.index
-                        pressValue = hit.value
-                        ui.pressedConsoleKind = ConsolePainter.PK_SEG
-                        ui.pressedConsoleIndex = hit.index
-                        ui.pressedConsoleValue = hit.value
-                        topView.invalidate()
-                        return true
-                    }
-                    ConsoleLayout.HIT_ACTION -> {
-                        panelTouch = PT_PRESS
-                        pressKind = PK_CONSOLE_ACTION
-                        pressIndex = hit.index
-                        ui.pressedConsoleKind = ConsolePainter.PK_ACTION
-                        ui.pressedConsoleIndex = hit.index
-                        topView.invalidate()
-                        return true
-                    }
-                    ConsoleLayout.HIT_SLIDER -> {
-                        panelTouch = PT_CONSOLE_SLIDER
-                        activeConsoleSlider = hit.index
-                        ui.draggingConsoleSlider = hit.index
-                        animateSliderPress(true)
-                        applyConsoleSlider(hit.index, dx)
-                        topView.invalidate()
-                        return true
-                    }
-                }
+    /* ---------- 页 1 · 全部控制 ---------- */
+
+    private fun handleControlDown(dx: Float, dy: Float): Boolean {
+        val lay = topView.ensureControlLayout() ?: return false
+        if (!lay.hitTest(dx, dy, hit)) return false
+        when (hit.kind) {
+            ControlPageLayout.HIT_BRI_SLIDER -> {
+                panelTouch = PT_BRI_SLIDER
+                val r = ControlPageLayout.sliderRatio(lay.briSlider, dx)
+                ui.briDragRatio = r
+                sliderThumbAnim = driveFast(sliderThumbAnim, ui.sliderThumbAnim, 1f, uSliderThumb)
+                system.setBrightnessChannelLive(ui.briChannel, (r * 100f).toInt())
+                topView.invalidate()
+                return true
+            }
+            ControlPageLayout.HIT_VOL_SLIDER -> {
+                panelTouch = PT_VOL_SLIDER
+                val r = ControlPageLayout.sliderRatio(lay.volSlider, dx)
+                ui.volDragRatio = r
+                sliderThumbAnim = driveFast(sliderThumbAnim, ui.sliderThumbAnim, 1f, uSliderThumb)
+                system.setVolumeChannelLive(ui.volChannel, (r * 100f).toInt())
+                topView.invalidate()
+                return true
+            }
+            ControlPageLayout.HIT_MEDIA_SEEK -> {
+                panelTouch = PT_MEDIA_PROGRESS
+                ui.mediaSeeking = true
+                ui.mediaSeekRatio = ControlPageLayout.sliderRatio(lay.mediaSeekBar, dx)
+                topView.invalidate()
+                return true
             }
         }
-        return false
+        panelTouch = PT_PRESS
+        pressKind = PK_PAGE_HIT
+        pressIndex = hit.index
+        pressValue = hit.value
+        setPagePress(hit.kind, hit.index, hit.value)
+        return true
     }
+
+    /* ---------- 页 2 · 通知中心 ---------- */
 
     private fun handleNotifsDown(dx: Float, dy: Float): Boolean {
         val lay = topView.ensureNotifsLayout(ui) ?: return false
-        if (lay.hitHeader(dx, dy, hit)) {
-            panelTouch = PT_PRESS
-            pressKind = PK_NOTIF_HEADER
-            pressIndex = 1
-            ui.pressedNotifKind = NotifsPainter.PKH_HEADER
-            ui.pressedNotifIndex = 1
-            topView.invalidate()
-            return true
-        }
-        if (dy >= lay.bodyTop && dy <= lay.bodyBottom && dx >= lay.bodyL && dx <= lay.bodyR) {
-            val yc = dy + ui.notifsScrollY
-            if (lay.hitBody(dx, yc, hit)) {
-                when (hit.kind) {
-                    NotifsLayout.HIT_GRANT -> {
-                        panelTouch = PT_PRESS
-                        pressKind = PK_NOTIF_GRANT
-                        ui.pressedNotifKind = NotifsPainter.PKH_GRANT
-                        topView.invalidate()
-                        return true
-                    }
-                    NotifsLayout.HIT_CARD -> {
-                        panelTouch = PT_PRESS
-                        pressKind = PK_NOTIF_CARD
-                        pressIndex = hit.index
-                        ui.pressedNotifKind = NotifsPainter.PKH_CARD
-                        ui.pressedNotifIndex = hit.index
-                        topView.invalidate()
-                        return true
-                    }
-                    NotifsLayout.HIT_DISMISS -> {
-                        panelTouch = PT_PRESS
-                        pressKind = PK_NOTIF_DISMISS
-                        pressIndex = hit.index
-                        ui.pressedNotifKind = NotifsPainter.PKH_DISMISS
-                        ui.pressedNotifIndex = hit.index
-                        topView.invalidate()
-                        return true
-                    }
-                }
+        if (!lay.hitTest(dx, dy, ui.notifsScrollY, hit)) return false
+        panelTouch = PT_PRESS
+        pressKind = PK_PAGE_HIT
+        pressIndex = hit.index
+        pressValue = hit.value
+        // 释放路径按 ui.pressedHitKind/pressedHitIndex 复核命中，必须同步写入
+        ui.pressedHitKind = hit.kind
+        ui.pressedHitIndex = hit.index
+        ui.pressedHitValue = hit.value
+        when (hit.kind) {
+            NotifsLayout.HIT_CLEAR_ALL -> {
+                ui.pressedNotifKind = NotifsPainter.PKH_HEADER
+                ui.pressedNotifIndex = 1
+            }
+            NotifsLayout.HIT_CARD -> {
+                ui.pressedNotifKind = NotifsPainter.PKH_CARD
+                ui.pressedNotifIndex = hit.index
+            }
+            NotifsLayout.HIT_DISMISS -> {
+                ui.pressedNotifKind = NotifsPainter.PKH_DISMISS
+                ui.pressedNotifIndex = hit.index
+            }
+            NotifsLayout.HIT_GRANT -> {
+                ui.pressedNotifKind = NotifsPainter.PKH_GRANT
+                ui.pressedNotifIndex = 0
             }
         }
-        return false
+        topView.invalidate()
+        return true
+    }
+
+    /* ---------- 通用按压态 / 弹层命中 ---------- */
+
+    /** 页内任意命中块 → 通用按压态（画笔据此缩放 / 高亮）。 */
+    private fun setPagePress(kind: Int, index: Int, value: Int) {
+        ui.pressedHitKind = kind
+        ui.pressedHitIndex = index
+        ui.pressedHitValue = value
+        // 命中瞬间起跑按压脉冲：0 → 1（EXPRESSIVE_FAST）
+        beginPressPulse()
+        topView.invalidate()
+    }
+
+    /** 弹层列表行数（只影响 MEM / WIFI / BT 的滚动上限）。 */
+    private fun sheetItemCount(): Int = when (ui.activeSheet) {
+        SheetLayouts.SHEET_MEM -> ui.memApps.size
+        SheetLayouts.SHEET_WIFI -> state.wifiNetworks.size
+        SheetLayouts.SHEET_BT -> state.btDevices.size
+        else -> 0
+    }
+
+    /** 7 大模态弹层的按压命中（列表行 / 开关 / 分段 / 校准滑块 / 关闭 / 背板）。 */
+    private fun handleSheetDown(dx: Float, dy: Float): Boolean {
+        val type = ui.activeSheet
+        if (type == SheetLayouts.SHEET_NONE) return false
+        val items = sheetItemCount()
+        val lay = topView.ensureSheetLayout(type, items) ?: return false
+        if (!lay.hitTest(type, dx, dy, ui.sheetScrollY, items, hit)) return false
+        if (hit.kind == SheetLayouts.HIT_CAL_SLIDER) {
+            panelTouch = PT_SHEET_SLIDER
+            pressKind = PK_PAGE_HIT
+            pressIndex = hit.index
+            pressValue = hit.value
+            setPagePress(SheetLayouts.HIT_CAL_SLIDER, hit.index, hit.value)
+            applyCalibrationDrag(hit.index, dx, lay)
+            return true
+        }
+        panelTouch = PT_SHEET_PRESS
+        pressKind = PK_PAGE_HIT
+        pressIndex = hit.index
+        pressValue = hit.value
+        setPagePress(hit.kind, hit.index, hit.value)
+        return true
+    }
+
+    /** 显示校准 4 条滑块（0/1 色温 5000..8000 K，2/3 饱和度 70..130）。 */
+    private fun applyCalibrationDrag(index: Int, dx: Float, lay: SheetLayouts) {
+        if (index !in lay.calSliders.indices) return
+        val r = SheetLayouts.sliderRatio(lay.calSliders[index], dx)
+        when (index) {
+            // 量程与 HTML 设计稿 / SystemState 一致：色温 5000..7500K、饱和度 0..100%
+            0 -> state.tempUpper = (5000f + 2500f * r).roundToInt()
+            1 -> state.tempLower = (5000f + 2500f * r).roundToInt()
+            2 -> state.satUpper = (100f * r).roundToInt()
+            else -> state.satLower = (100f * r).roundToInt()
+        }
+        state.updateLabels()
+        topView.invalidate()
     }
 
     private fun handleUtilityDown(dx: Float, dy: Float): Boolean {
         val lay = topView.ensureUtilityLayout(ui.utilTab) ?: return false
+        val utilTop = lay.hitTop(dx, dy)
+        if (utilTop != UtilityLayout.HIT_NONE) {
+            panelTouch = PT_PRESS
+            pressKind = PK_UTIL_MISC
+            pressIndex = utilTop
+            ui.utilPressedKind = when (utilTop) {
+                UtilityLayout.HIT_THEME_BTN -> 11
+                UtilityLayout.HIT_MOON_BTN -> 12
+                else -> 1
+            }
+            ui.utilPressedIndex = 0
+            beginPressPulse()
+            topView.invalidate()
+            return true
+        }
         val tab = lay.hitTab(dx, dy)
         if (tab >= 0) {
             panelTouch = PT_PRESS
@@ -951,6 +1548,7 @@ class GestureController private constructor(
             pressIndex = tab
             ui.utilPressedKind = 1
             ui.utilPressedIndex = tab
+            beginPressPulse()
             topView.invalidate()
             return true
         }
@@ -1011,17 +1609,41 @@ class GestureController private constructor(
                     ui.utilPressedKind = 4
                     ui.utilPressedIndex = 0
                 }
+                UtilityLayout.HIT_MID_CLICK, UtilityLayout.HIT_CENTER_PTR -> {
+                    val idx = if (utilHit.kind == UtilityLayout.HIT_MID_CLICK) 0 else 1
+                    panelTouch = PT_PRESS
+                    pressKind = PK_UTIL_MISC
+                    pressIndex = utilHit.kind
+                    ui.utilPressedKind = if (idx == 0) 7 else 8
+                    ui.utilPressedIndex = idx
+                }
+                UtilityLayout.HIT_UPPER_BACK, UtilityLayout.HIT_UPPER_HOME,
+                UtilityLayout.HIT_UPPER_RECENTS, UtilityLayout.HIT_UPPER_SHOT -> {
+                    panelTouch = PT_PRESS
+                    pressKind = PK_UTIL_MISC
+                    pressIndex = utilHit.kind
+                    ui.utilPressedKind = 9
+                    ui.utilPressedIndex = when (utilHit.kind) {
+                        UtilityLayout.HIT_UPPER_BACK -> 0
+                        UtilityLayout.HIT_UPPER_HOME -> 1
+                        UtilityLayout.HIT_UPPER_RECENTS -> 2
+                        else -> 3
+                    }
+                }
                 else -> return false
             }
+            beginPressPulse()
             topView.invalidate()
             return true
         }
-        if (lay.kbClear.contains(dx, dy)) {
+        val kbAct = lay.hitKbAction(dx, dy)
+        if (kbAct != UtilityLayout.HIT_NONE) {
             panelTouch = PT_PRESS
-            pressKind = PK_UTIL_ACTION
-            pressIndex = 7
-            ui.utilPressedKind = 5
+            pressKind = PK_UTIL_MISC
+            pressIndex = kbAct
+            ui.utilPressedKind = if (kbAct == UtilityLayout.HIT_KB_CLEAR) 5 else 10
             ui.utilPressedIndex = 0
+            beginPressPulse()
             topView.invalidate()
             return true
         }
@@ -1032,6 +1654,7 @@ class GestureController private constructor(
             pressIndex = ki
             ui.utilPressedKind = 6
             ui.utilPressedIndex = ki
+            beginPressPulse()
             topView.invalidate()
             return true
         }
@@ -1042,38 +1665,76 @@ class GestureController private constructor(
         val dx = event.x / u
         val dy = event.y / u
         when (panelTouch) {
-            PT_SLIDER -> applySliderFromTouch(activeSlider, dx)
-            PT_CONSOLE_SLIDER -> applyConsoleSlider(activeConsoleSlider, dx)
+            PT_BRI_SLIDER -> {
+                val lay = topView.ensureControlLayout() ?: return
+                val r = ControlPageLayout.sliderRatio(lay.briSlider, dx)
+                ui.briDragRatio = r
+                system.setBrightnessChannelLive(ui.briChannel, (r * 100f).toInt().coerceIn(1, 100))
+                topView.invalidate()
+            }
+            PT_VOL_SLIDER -> {
+                val lay = topView.ensureControlLayout() ?: return
+                val r = ControlPageLayout.sliderRatio(lay.volSlider, dx)
+                ui.volDragRatio = r
+                system.setVolumeChannelLive(ui.volChannel, (r * 100f).toInt().coerceIn(0, 100))
+                topView.invalidate()
+            }
+            PT_SHEET_SLIDER -> {
+                val lay = topView.ensureSheetLayout(ui.activeSheet, sheetItemCount()) ?: return
+                applyCalibrationDrag(pressIndex, dx, lay)
+            }
             PT_UTIL_PAD -> handleUtilPadMove(event)
             PT_MEDIA_PROGRESS -> {
-                ui.mediaSeekRatio = topView.panelLayout.mediaRatioAt(dx)
+                val lay = topView.ensureControlLayout() ?: return
+                ui.mediaSeekRatio = ControlPageLayout.sliderRatio(lay.mediaSeekBar, dx)
+                topView.invalidate()
+            }
+            PT_SHEET_SCROLL -> {
+                val maxS = topView.ensureSheetLayout(ui.activeSheet, sheetItemCount())?.maxScroll ?: 0f
+                sheetFling.track(dy, event.eventTime)
+                ui.sheetScrollY = (scrollStart + (scrollDownY - dy)).coerceIn(0f, maxS)
                 topView.invalidate()
             }
             PT_PANEL -> handlePanelBlankMove(dx, dy)
-            PT_SWIPE -> {
-                ui.pageDragPx = (dx - panelDownX) * PagerRules.PAGE_DRAG_FACTOR
-                topView.invalidate()
+            PT_SWIPE -> onPageDrag((dx - panelDownX) * PagerRules.PAGE_DRAG_FACTOR)
+            PT_SCROLL -> {
+                notifsFling.track(dy, event.eventTime)
+                applyScroll(dy)
             }
-            PT_SCROLL -> applyScroll(dy)
-            PT_PRESS -> {
+            PT_PRESS, PT_SHEET_PRESS -> {
                 val slopDesign = slopPx / u
                 val rawX = dx - panelDownX
                 val rawY = dy - panelDownY
                 if (abs(rawX) > slopDesign || abs(rawY) > slopDesign) {
-                    if (!ui.recordSheetOpen && ui.page != 3 && PagerRules.shouldStartHorizontal(rawX, rawY)) {
-                        clearPressState()
+                    if (ui.activeSheet != SheetLayouts.SHEET_NONE) {
+                        // 弹层内：只允许列表纵向滚动，横向一律不穿透
+                        val maxS = topView.ensureSheetLayout(ui.activeSheet, sheetItemCount())?.maxScroll ?: 0f
+                        if (maxS > 0f && PagerRules.shouldStartVertical(rawX, rawY)) {
+                            releasePressPulse(clearNow = true)
+                            panelTouch = PT_SHEET_SCROLL
+                            panelAxis = 2
+                            scrollDownY = panelDownY
+                            scrollStart = ui.sheetScrollY
+                            sheetFling.begin(panelDownY, panelDownTime)
+                        } else {
+                            releasePressPulse(clearNow = true)
+                            panelTouch = PT_NONE
+                        }
+                    } else if (ui.page != PagerRules.PAGE_UTILITY && PagerRules.shouldStartHorizontal(rawX, rawY)) {
+                        releasePressPulse(clearNow = true)
                         panelTouch = PT_SWIPE
                         panelAxis = 1
-                        ui.pageDragPx = rawX * PagerRules.PAGE_DRAG_FACTOR
-                    } else if (!ui.recordSheetOpen && (ui.page == 1 || ui.page == 2) && PagerRules.shouldStartVertical(rawX, rawY)) {
-                        clearPressState()
+                        onPageDrag(rawX * PagerRules.PAGE_DRAG_FACTOR)
+                    } else if (ui.page == PagerRules.PAGE_NOTIFS && PagerRules.shouldStartVertical(rawX, rawY)) {
+                        releasePressPulse(clearNow = true)
                         panelTouch = PT_SCROLL
                         panelAxis = 2
                         scrollDownY = panelDownY
-                        scrollStart = if (ui.page == 1) ui.consoleScrollY else ui.notifsScrollY
+                        scrollStart = ui.notifsScrollY
+                        notifsFling.begin(panelDownY, panelDownTime)
                         applyScroll(dy)
                     } else {
-                        clearPressState()
+                        releasePressPulse(clearNow = true)
                         panelTouch = PT_NONE
                     }
                     topView.invalidate()
@@ -1083,22 +1744,22 @@ class GestureController private constructor(
     }
 
     private fun handlePanelBlankMove(dx: Float, dy: Float) {
-        if (ui.recordSheetOpen || ui.page == 3) return
+        if (ui.activeSheet != SheetLayouts.SHEET_NONE || ui.page == PagerRules.PAGE_UTILITY) return
         val rawX = dx - panelDownX
         val rawY = dy - panelDownY
         if (panelAxis != 0) return
         if (PagerRules.shouldStartHorizontal(rawX, rawY)) {
             panelAxis = 1
             panelTouch = PT_SWIPE
-            ui.pageDragPx = rawX * PagerRules.PAGE_DRAG_FACTOR
-            topView.invalidate()
+            onPageDrag(rawX * PagerRules.PAGE_DRAG_FACTOR)
             return
         }
-        if (PagerRules.shouldStartVertical(rawX, rawY) && (ui.page == 1 || ui.page == 2)) {
+        if (ui.page == PagerRules.PAGE_NOTIFS && PagerRules.shouldStartVertical(rawX, rawY)) {
             panelAxis = 2
             panelTouch = PT_SCROLL
             scrollDownY = panelDownY
-            scrollStart = if (ui.page == 1) ui.consoleScrollY else ui.notifsScrollY
+            scrollStart = ui.notifsScrollY
+            notifsFling.begin(panelDownY, panelDownTime)
             applyScroll(dy)
         }
     }
@@ -1107,22 +1768,36 @@ class GestureController private constructor(
         val dx = event.x / u
         val dy = event.y / u
         when (panelTouch) {
-            PT_SLIDER -> {
-                val k = activeSlider
-                activeSlider = -1
-                ui.draggingSlider = -1
+            PT_BRI_SLIDER -> {
                 panelTouch = PT_NONE
-                animateSliderPress(false)
-                if (!cancelled && k == 0) system.commitBrightness(state.brightness)
+                val r = ui.briDragRatio
+                ui.briDragRatio = -1f
+                sliderThumbAnim = driveFast(sliderThumbAnim, ui.sliderThumbAnim, 0f, uSliderThumb)
+                if (!cancelled && r >= 0f) {
+                    system.commitBrightnessChannel(ui.briChannel, (r * 100f).roundToInt().coerceIn(1, 100))
+                }
                 topView.invalidate()
             }
-            PT_CONSOLE_SLIDER -> {
-                val idx = activeConsoleSlider
-                activeConsoleSlider = -1
-                ui.draggingConsoleSlider = -1
+            PT_VOL_SLIDER -> {
                 panelTouch = PT_NONE
-                animateSliderPress(false)
-                if (!cancelled) commitConsoleSlider(idx)
+                val r = ui.volDragRatio
+                ui.volDragRatio = -1f
+                sliderThumbAnim = driveFast(sliderThumbAnim, ui.sliderThumbAnim, 0f, uSliderThumb)
+                if (!cancelled && r >= 0f) {
+                    val pct = (r * 100f).roundToInt().coerceIn(0, 100)
+                    system.setVolumeChannelLive(ui.volChannel, pct)
+                    if (ui.volChannel == SystemController.VOL_LOWER) commitLowerVolume()
+                }
+                topView.invalidate()
+            }
+            PT_SHEET_SLIDER -> {
+                panelTouch = PT_NONE
+                if (!cancelled) {
+                    system.setCalibration(state.tempUpper, state.tempLower, state.satUpper, state.satLower)
+                    system.applySaturationCalibration()
+                    showToast("校准已应用")
+                }
+                releasePressPulse(clearNow = true)
                 topView.invalidate()
             }
             PT_MEDIA_PROGRESS -> {
@@ -1141,26 +1816,31 @@ class GestureController private constructor(
                 panelAxis = 0
                 val rawX = dx - panelDownX
                 ui.pageDragPx = 0f
+                // 胶囊从跟手偏移无缝弹回：先回当前页，切页成功再由 goPage 改目标（继承速度）
+                settleNavIndicator()
                 if (cancelled) {
                     topView.invalidate()
                     return
                 }
-                val nav = PagerRules.resolveSwipe(ui.page, ui.tab, rawX)
-                when {
-                    nav.page != ui.page -> {
-                        clickHaptic()
-                        goPage(nav.page)
-                    }
-                    nav.tab != ui.tab -> {
-                        clickHaptic()
-                        setTab(nav.tab, PagerRules.tabDirection(ui.tab, nav.tab))
-                    }
-                    else -> topView.invalidate()
+                val target = PagerRules.resolveSwipePage(ui.page, rawX)
+                if (target != ui.page && ui.activeSheet == SheetLayouts.SHEET_NONE) {
+                    clickHaptic()
+                    goPage(target)
+                } else {
+                    topView.invalidate()
                 }
             }
             PT_SCROLL -> {
                 panelTouch = PT_NONE
                 panelAxis = 0
+                // 松手：按 EMA 瞬时速度启动指数摩擦惯性（≤1s 必停，碰界即止）
+                notifsFling.release(ui.notifsScrollY)
+                topView.invalidate()
+            }
+            PT_SHEET_SCROLL -> {
+                panelTouch = PT_NONE
+                panelAxis = 0
+                sheetFling.release(ui.sheetScrollY)
                 topView.invalidate()
             }
             PT_PANEL -> {
@@ -1176,136 +1856,97 @@ class GestureController private constructor(
                     topView.invalidate()
                     return
                 }
-                if (ui.recordSheetOpen) {
-                    val lay = topView.ensureRecordSheetLayout()
-                    if (lay != null && !lay.sheet.contains(dx, dy)) closeRecordSheet()
-                }
+                if (ui.activeSheet != SheetLayouts.SHEET_NONE) closeSheet()
+            }
+            PT_SHEET_PRESS -> {
+                panelTouch = PT_NONE
+                val pressedKind = ui.pressedHitKind
+                val pressedIndex = ui.pressedHitIndex
+                // 按压索引留到脉冲弹回结束后再清（视觉上「松手 → 弹起」不瞬灭）
+                releasePressPulse()
+                topView.invalidate()
+                if (cancelled) return
+                val slopDesign = slopPx / u
+                if (abs(dx - panelDownX) > slopDesign || abs(dy - panelDownY) > slopDesign) return
+                val type = ui.activeSheet
+                if (type == SheetLayouts.SHEET_NONE) return
+                val items = sheetItemCount()
+                val lay = topView.ensureSheetLayout(type, items) ?: return
+                if (!lay.hitTest(type, dx, dy, ui.sheetScrollY, items, hit)) return
+                if (hit.kind != pressedKind || hit.index != pressedIndex) return
+                clickHaptic()
+                onSheetHit(hit.kind, hit.index, hit.value)
             }
             PT_PRESS -> {
                 panelTouch = PT_NONE
-                val k = pressKind
-                val idx = pressIndex
-                val val0 = pressValue
-                clearPressState()
+                val pk = pressKind
+                val pressedIndex = pressIndex
+                val pressedValue = pressValue
+                val pressedHitKind = ui.pressedHitKind
+                val pressedHitIndex = ui.pressedHitIndex
+                // 先分发业务动作，脉冲 1 → 0 的弹回交给弹簧，结束回调再按代次清理按压索引
+                releasePressPulse()
                 topView.invalidate()
                 if (cancelled) return
                 val slopDesign = slopPx / u
                 val moved = abs(dx - panelDownX) > slopDesign || abs(dy - panelDownY) > slopDesign
                 if (moved) return
-                when (k) {
-                    PK_NAV -> {
+                when (pk) {
+                    PK_TOPBAR -> {
                         val tb = topView.topbarLayout() ?: return
-                        val t = tb.hitNav(dx, dy, hit)
-                        if (t == val0) {
-                            clickHaptic()
-                            goPage(t)
-                        }
-                    }
-                    PK_CLOSE -> {
-                        val tb = topView.topbarLayout() ?: return
-                        if (tb.hitClose(dx, dy)) {
-                            clickHaptic()
-                            settleTop(open = false, initialProgressVelocity = 0f)
-                        }
-                    }
-                    PK_TILE -> if (idx >= 0 && topView.panelLayout.hitTile(dx, dy) == idx) {
+                        if (!tb.hitTest(dx, dy, hit) || hit.kind != pressedIndex) return
                         clickHaptic()
-                        activateTile(idx)
-                        pulseTile(idx)
+                        onTopbarHit(hit.kind, if (hit.kind == TopbarLayout.HIT_NAV) hit.value else pressedValue)
                     }
-                    PK_MAIN_BTN -> if (idx >= 0 && topView.panelLayout.hitButton(dx, dy) == idx) {
-                        clickHaptic()
-                        activateButton(idx)
-                    }
-                    PK_MEDIA -> {
-                        val m = topView.panelLayout.hitMedia(dx, dy)
-                        val expect = when (idx) { 0 -> 1; 1 -> 2; else -> 3 }
-                        if (m == expect) {
+                    PK_PAGE_HIT -> when (ui.page) {
+                        PagerRules.PAGE_CONTROL -> {
+                            val lay = topView.ensureControlLayout() ?: return
+                            if (!lay.hitTest(dx, dy, hit)) return
+                            if (hit.kind != pressedHitKind || hit.index != pressedHitIndex) return
                             clickHaptic()
-                            onMediaControl(idx)
+                            onControlHit(hit.kind, hit.index, hit.value)
                         }
-                    }
-                    PK_CONSOLE_TAB -> {
-                        val lay = topView.ensureConsoleLayout(ui.tab)
-                        if (lay != null && lay.hitHeader(dx, dy, hit) && hit.kind == ConsoleLayout.HIT_TAB && hit.index == idx) {
+                        PagerRules.PAGE_NOTIFS -> {
+                            val lay = topView.ensureNotifsLayout(ui) ?: return
+                            if (!lay.hitTest(dx, dy, ui.notifsScrollY, hit)) return
+                            if (hit.kind != pressedHitKind || hit.index != pressedHitIndex) return
                             clickHaptic()
-                            setTab(idx, PagerRules.tabDirection(ui.tab, idx))
+                            onNotifHit(hit.kind, hit.index)
                         }
-                    }
-                    PK_CONSOLE_SEG -> {
-                        val lay = topView.ensureConsoleLayout(ui.tab)
-                        if (lay != null && dy >= lay.bodyTop && dy <= lay.bodyBottom) {
-                            if (lay.hitBody(dx, dy + ui.consoleScrollY, hit) &&
-                                hit.kind == ConsoleLayout.HIT_SEG && hit.index == idx && hit.value == val0
-                            ) {
-                                clickHaptic()
-                                onConsoleSeg(idx, val0)
-                            }
-                        }
-                    }
-                    PK_CONSOLE_ACTION -> {
-                        val lay = topView.ensureConsoleLayout(ui.tab)
-                        if (lay != null && dy >= lay.bodyTop && dy <= lay.bodyBottom) {
-                            if (lay.hitBody(dx, dy + ui.consoleScrollY, hit) &&
-                                hit.kind == ConsoleLayout.HIT_ACTION && hit.index == idx
-                            ) {
-                                clickHaptic()
-                                onConsoleAction(idx)
-                            }
-                        }
-                    }
-                    PK_NOTIF_HEADER -> {
-                        val lay = topView.ensureNotifsLayout(ui)
-                        if (lay != null && lay.hitHeader(dx, dy, hit) && hit.kind == NotifsLayout.HIT_CLEAR_ALL) {
+                        else -> {
+                            val lay = topView.ensurePerfLayout() ?: return
+                            if (!lay.hitTest(dx, dy, hit)) return
+                            if (hit.kind != pressedHitKind || hit.index != pressedHitIndex) return
                             clickHaptic()
-                            clearAllNotifs()
-                        }
-                    }
-                    PK_NOTIF_CARD, PK_NOTIF_DISMISS -> {
-                        val lay = topView.ensureNotifsLayout(ui)
-                        if (lay != null && dy >= lay.bodyTop && dy <= lay.bodyBottom) {
-                            if (lay.hitBody(dx, dy + ui.notifsScrollY, hit)) {
-                                if (k == PK_NOTIF_CARD && hit.kind == NotifsLayout.HIT_CARD && hit.index == idx) {
-                                    clickHaptic()
-                                    onNotifCard(idx)
-                                } else if (k == PK_NOTIF_DISMISS && hit.kind == NotifsLayout.HIT_DISMISS && hit.index == idx) {
-                                    clickHaptic()
-                                    onNotifDismiss(idx)
-                                }
-                            }
-                        }
-                    }
-                    PK_NOTIF_GRANT -> {
-                        val lay = topView.ensureNotifsLayout(ui)
-                        if (lay != null && lay.hitBody(dx, dy, hit) && hit.kind == NotifsLayout.HIT_GRANT) {
-                            clickHaptic()
-                            onNotifGrant()
-                        }
-                    }
-                    PK_SHEET -> {
-                        val lay = topView.ensureRecordSheetLayout() ?: return
-                        val hitOk = lay.hit(dx, dy, hit)
-                        if (!hitOk) return
-                        if (hit.kind == idx &&
-                            ((idx != RecordSheetLayout.HIT_TARGET && idx != RecordSheetLayout.HIT_FPS) || hit.value == val0)
-                        ) {
-                            clickHaptic()
-                            onSheetAction(idx, val0)
+                            onPerfHit(hit.kind, hit.index, hit.value)
                         }
                     }
                     PK_UTIL_TAB -> {
-                        val lay = topView.ensureUtilityLayout(ui.utilTab)
-                        if (lay != null && lay.hitTab(dx, dy) == idx) {
+                        val lay = topView.ensureUtilityLayout(ui.utilTab) ?: return
+                        if (lay.hitTab(dx, dy) == pressedIndex) {
                             clickHaptic()
-                            setUtilTab(idx, if (idx > ui.utilTab) 1 else -1)
+                            setUtilTab(pressedIndex, if (pressedIndex > ui.utilTab) 1 else -1)
                         }
                     }
-                    PK_UTIL_ACTION -> onUtilAction(idx, dx, dy)
+                    PK_UTIL_ACTION -> onUtilAction(pressedIndex, dx, dy)
+                    PK_UTIL_MISC -> onUtilMisc(pressedIndex, dx, dy)
                     PK_UTIL_KEY -> {
-                        val lay = topView.ensureUtilityLayout(ui.utilTab)
-                        if (lay != null && ui.utilTab == 1 && idx in lay.keys.indices && lay.hitKey(dx, dy) == idx) {
+                        val lay = topView.ensureUtilityLayout(ui.utilTab) ?: return
+                        if (ui.utilTab == 1 && pressedIndex in lay.keys.indices && lay.hitKey(dx, dy) == pressedIndex) {
                             if (ui.utilHaptic) clickHaptic()
-                            handleUtilityKey(lay.keys[idx].id)
+                            // 键帽柔光：松手瞬间记下键位，光晕按 EXPRESSIVE_FAST 从 1 衰减到 0
+                            ui.utilLastKeyIndex = pressedIndex
+                            ui.utilKeyFade = 1f
+                            utilKeyFadeAnim = animEngine.to(
+                                utilKeyFadeAnim, 1f, 0f, SpringPreset.EXPRESSIVE_FAST,
+                                update = uUtilKeyFade,
+                                end = {
+                                    ui.utilKeyFade = 0f
+                                    ui.utilLastKeyIndex = -1
+                                    topView.invalidate()
+                                },
+                            )
+                            handleUtilityKey(lay.keys[pressedIndex].id)
                         }
                     }
                 }
@@ -1313,64 +1954,494 @@ class GestureController private constructor(
         }
     }
 
-    private fun applySliderFromTouch(k: Int, dx: Float) {
-        val value = topView.panelLayout.sliderValueAt(k, dx)
-        if (k == 0) system.setBrightnessLive(value) else system.setVolumeLive(value)
-        // 实时拖动会改变静音态（音量归零 / 离开静音），同步磁贴高亮动画
-        if (topState == TOP_OPEN) syncTileAnimations(animate = true)
+    /* ======================= 交互动作分发 ======================= */
+
+    /** 顶栏：页导航 / 采样暂停 / 主题切换 / 关闭。 */
+    private fun onTopbarHit(kind: Int, value: Int) {
+        when (kind) {
+            TopbarLayout.HIT_NAV -> {
+                if (ui.activeSheet != SheetLayouts.SHEET_NONE) closeSheet()
+                goPage(value)
+                syncPerfMonitor()
+            }
+            TopbarLayout.HIT_SAMPLE -> {
+                if (ui.page == PagerRules.PAGE_PERF) {
+                    perfUserPaused = !perfUserPaused
+                    ui.samplePaused = perfUserPaused
+                    syncPerfMonitor()
+                    showToast(if (perfUserPaused) "已暂停采样" else "已恢复实时采样")
+                } else {
+                    perfUserPaused = false
+                    ui.samplePaused = false
+                    goPage(PagerRules.PAGE_PERF)
+                    syncPerfMonitor()
+                    showToast("已恢复实时采样")
+                }
+            }
+            TopbarLayout.HIT_THEME -> {
+                val nextMode = if (topView.m3.isDark) Prefs.THEME_MODE_LIGHT else Prefs.THEME_MODE_DARK
+                Prefs.setThemeMode(service, nextMode)
+                topView.syncTheme(service)
+                bottomView.syncTheme(service)
+                topView.invalidate()
+                bottomView.invalidate()
+                showToast(if (nextMode == Prefs.THEME_MODE_DARK) "已切到深色" else "已切到浅色")
+            }
+            TopbarLayout.HIT_CLOSE -> {
+                if (ui.activeSheet != SheetLayouts.SHEET_NONE) closeSheet() else settleTop(open = false, initialProgressVelocity = 0f)
+            }
+        }
+    }
+
+    /* ---------- 页 0 · 性能检测台 ---------- */
+
+    private fun onPerfHit(kind: Int, index: Int, value: Int) {
+        when (kind) {
+            PerfBenchLayout.HIT_METRIC_TAB -> {
+                ui.perfMetricTab = value.coerceIn(0, 1)
+                perfMetricAnim = driveFast(perfMetricAnim, ui.perfMetricAnim, ui.perfMetricTab.toFloat(), uPerfMetric)
+                tickHaptic()
+                topView.invalidate()
+            }
+            PerfBenchLayout.HIT_MEM_DETAIL -> openMemSheet()
+            PerfBenchLayout.HIT_THERMAL_OPEN -> openSheet(SheetLayouts.SHEET_THERMAL)
+            PerfBenchLayout.HIT_PERF_SEG -> {
+                perfModeAnim = driveFast(perfModeAnim, ui.perfModeAnim, value.coerceIn(0, 2).toFloat(), uPerfMode)
+                system.setPerformanceMode(value)
+            }
+            PerfBenchLayout.HIT_FAN_SEG -> {
+                fanModeAnim = driveFast(fanModeAnim, ui.fanModeAnim, fanModeToIndex(value).toFloat(), uFanMode)
+                system.setFanMode(value)
+            }
+            PerfBenchLayout.HIT_REFRESH_SEG -> {
+                refreshAnim = driveFast(refreshAnim, ui.refreshAnim, if (value >= 90) 1f else 0f, uRefresh)
+                system.setRefreshHz(value)
+            }
+        }
+    }
+
+    /* ---------- 页 1 · 全部控制 ---------- */
+
+    private fun onControlHit(kind: Int, index: Int, value: Int) {
+        when (kind) {
+            ControlPageLayout.HIT_BRI_CHANNEL -> {
+                ui.briChannel = value.coerceIn(0, 2)
+                briChannelAnim = driveFast(briChannelAnim, ui.briChannelAnim, ui.briChannel.toFloat(), uBriChannel)
+                tickHaptic()
+                topView.invalidate()
+            }
+            ControlPageLayout.HIT_CAL_BTN -> openSheet(SheetLayouts.SHEET_CAL)
+            ControlPageLayout.HIT_VOL_CHANNEL -> {
+                ui.volChannel = value.coerceIn(0, 1)
+                volChannelAnim = driveFast(volChannelAnim, ui.volChannelAnim, ui.volChannel.toFloat(), uVolChannel)
+                tickHaptic()
+                topView.invalidate()
+            }
+            ControlPageLayout.HIT_MUTE -> system.toggleMute()
+            ControlPageLayout.HIT_AUDIO_ROUTE -> {
+                audioRouteAnim = driveFast(
+                    audioRouteAnim, ui.audioRouteAnim, value.coerceIn(0, 2).toFloat(), uAudioRoute,
+                )
+                system.setAudioRoute(value)
+            }
+            ControlPageLayout.HIT_MEDIA_PREV -> onMediaControl(0)
+            ControlPageLayout.HIT_MEDIA_PLAY -> onMediaControl(1)
+            ControlPageLayout.HIT_MEDIA_NEXT -> onMediaControl(2)
+            ControlPageLayout.HIT_QUICK_TILE -> onQuickTile(index)
+            ControlPageLayout.HIT_TOOL_TILE -> onToolTile(index)
+        }
+    }
+
+    /** 7 张快捷磁贴（0 Wi-Fi / 1 蓝牙 / 2 勿扰 / 3 飞行 / 4 旋转 / 5 焦点 / 6 双屏）。 */
+    private fun onQuickTile(index: Int) {
+        when (index) {
+            ControlPageLayout.QUICK_TILE_WIFI -> {
+                openSheet(SheetLayouts.SHEET_WIFI)
+                system.refreshWifiDetails(triggerScan = false)
+            }
+            ControlPageLayout.QUICK_TILE_BT -> {
+                openSheet(SheetLayouts.SHEET_BT)
+                system.refreshBluetoothDetails()
+            }
+            ControlPageLayout.QUICK_TILE_DND -> system.toggleDnd()
+            ControlPageLayout.QUICK_TILE_AIRPLANE -> system.toggleAirplane()
+            ControlPageLayout.QUICK_TILE_ROTATE -> system.toggleRotate()
+            ControlPageLayout.QUICK_TILE_FOCUS -> system.cycleFocusLock()
+            ControlPageLayout.QUICK_TILE_DUAL -> system.setScreenMode((state.screenMode + 1) % 3)
+        }
+        if (topState == TOP_OPEN) syncQuickTileAnimations(animate = true)
+    }
+
+    /** 8 个工具磁贴（0 截屏 / 1 录屏 / 2 校准 / 3 触控板 / 4 键盘 / 5 最近任务 / 6 抽屉 / 7 设置）。 */
+    private fun onToolTile(index: Int) {
+        when (index) {
+            ControlPageLayout.TOOL_SHOT -> openSheet(SheetLayouts.SHEET_SHOT)
+            ControlPageLayout.TOOL_RECORD -> openSheet(SheetLayouts.SHEET_RECORD)
+            ControlPageLayout.TOOL_CAL -> openSheet(SheetLayouts.SHEET_CAL)
+            ControlPageLayout.TOOL_TOUCHPAD -> {
+                goPage(PagerRules.PAGE_UTILITY, utilTabOverride = 0)
+            }
+            ControlPageLayout.TOOL_KEYBOARD -> {
+                goPage(PagerRules.PAGE_UTILITY, utilTabOverride = 1)
+            }
+            ControlPageLayout.TOOL_RECENTS -> {
+                settleTop(open = false, initialProgressVelocity = 0f)
+                mainHandler.postDelayed({ firedRecents() }, 240L)
+            }
+            ControlPageLayout.TOOL_DRAWER -> {
+                settleTop(open = false, initialProgressVelocity = 0f)
+                mainHandler.postDelayed({ openDrawer() }, 240L)
+            }
+            ControlPageLayout.TOOL_SETTINGS -> openSettingsActivity()
+        }
+    }
+
+    /* ---------- 页 2 · 通知中心 ---------- */
+
+    private fun onNotifHit(kind: Int, index: Int) {
+        when (kind) {
+            NotifsLayout.HIT_SETTINGS -> {
+                settleTop(open = false, initialProgressVelocity = 0f)
+                mainHandler.postDelayed({ openSettingsSection(6) }, 260L)
+            }
+            NotifsLayout.HIT_CLEAR_ALL -> clearAllNotifs()
+            NotifsLayout.HIT_CARD -> onNotifCard(index)
+            NotifsLayout.HIT_DISMISS -> onNotifDismiss(index)
+            NotifsLayout.HIT_GRANT -> onNotifGrant()
+            NotifsLayout.HIT_DND_SWITCH -> system.toggleDnd()
+            NotifsLayout.HIT_MUTE_SWITCH -> system.toggleMute()
+            NotifsLayout.HIT_RETURN_PERF -> goPage(PagerRules.PAGE_PERF)
+        }
+    }
+
+    /** 打开设置页；DEBUG 下直达指定分区（Release 无该 extra，落到默认分区）。 */
+    private fun openSettingsSection(section: Int) {
+        val comp = "${service.packageName}/.MainActivity"
+        // MainActivity 的 extra 常量是私有的（DEBUG 深链协议），此处按字符串直传
+        val extra = if (BuildConfig.DEBUG) " --ei debug_section $section" else ""
+        Shell.exec("am start --display $displayId -n $comp$extra") { r ->
+            if (!r.ok) {
+                runCatching {
+                    service.startActivity(
+                        Intent(service, MainActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            .apply { if (BuildConfig.DEBUG) putExtra("debug_section", section) }
+                    )
+                }.onFailure { showToast("无法打开设置") }
+            }
+        }
+    }
+
+    /* ======================= 7 大模态弹层 ======================= */
+
+    /** 打开模态弹层：弹簧把 [PanelUiState.sheetAnim] 0 → 1。 */
+    private fun openSheet(type: Int) {
+        if (type == SheetLayouts.SHEET_NONE) return
+        ui.activeSheet = type
+        ui.sheetScrollY = 0f
+        ui.sheetAnim = 0f
+        panelTouch = PT_NONE
+        sheetFling.stop()
+        releasePressPulse(clearNow = true)
+        topView.ensureSheetLayout(type, sheetItemCount())
+        sheetAnimRef?.let { animEngine.cancel(it) }
+        // 弹层内所有开关/分段先静默 seed 到当前状态，再让卡片有弹性地升起
+        seedSheetMotionState()
+        val anim = animEngine.animate(
+            start = 0f,
+            target = 1f,
+            preset = SpringPreset.EXPRESSIVE_SPATIAL,
+            update = { v ->
+                ui.sheetAnim = v.coerceIn(0f, 1f)
+                topView.invalidate()
+            },
+            end = {
+                sheetAnimRef = null
+                ui.sheetAnim = 1f
+                topView.invalidate()
+            },
+        )
+        sheetAnimRef = if (anim.isActive) anim else null
         topView.invalidate()
     }
 
-    private fun activateTile(i: Int) {
-        when (i) {
-            0 -> system.toggleWifi()
-            1 -> system.toggleBluetooth()
-            2 -> system.toggleDnd()
-            3 -> system.toggleAirplane()
-            4 -> system.toggleRotate()
-            5 -> system.toggleMute()
-            6 -> screenshotFlow()
-            7 -> openRecordSheet()
-            8 -> system.cyclePerformance()
-            9 -> system.cycleFan()
-            10 -> system.toggleRefresh()
-            11 -> system.cycleFocusLock()
-            12 -> system.cleanMemory()
-            13 -> {
-                goPage(PagerRules.PAGE_CONSOLE)
-                setTab(PagerRules.TAB_DISPLAY, 1)
+    /** 关闭弹层：弹簧回 0 后才清空 `activeSheet`（避免卡片闪没）。 */
+    private fun closeSheet() {
+        if (ui.activeSheet == SheetLayouts.SHEET_NONE) return
+        panelTouch = PT_NONE
+        sheetFling.stop()
+        releasePressPulse(clearNow = true)
+        sheetAnimRef?.let { animEngine.cancel(it) }
+        val anim = animEngine.animate(
+            start = ui.sheetAnim,
+            target = 0f,
+            preset = SpringPreset.CRITICAL,
+            update = { v ->
+                ui.sheetAnim = v.coerceIn(0f, 1f)
+                topView.invalidate()
+            },
+            end = {
+                sheetAnimRef = null
+                ui.sheetAnim = 0f
+                ui.activeSheet = SheetLayouts.SHEET_NONE
+                ui.sheetScrollY = 0f
+                topView.invalidate()
+            },
+        )
+        sheetAnimRef = if (anim.isActive) anim else null
+    }
+
+    /** 内存弹层：先开面板，再异步读取运行应用（加载完成自动勾选可清理项）。 */
+    private fun openMemSheet() {
+        ui.memWhitelistPkgs.clear()
+        ui.memWhitelistPkgs.addAll(Prefs.memWhitelist(service))
+        ui.memSelectedPkgs.clear()
+        ui.memApps = emptyList()
+        ui.memLoading = true
+        openSheet(SheetLayouts.SHEET_MEM)
+        processManager.loadRunningApps { list ->
+            mainHandler.post {
+                ui.memApps = list
+                ui.memLoading = false
+                ui.memSelectedPkgs.clear()
+                for (app in list) {
+                    if (app.cleanable && app.packageName !in ui.memWhitelistPkgs) {
+                        ui.memSelectedPkgs.add(app.packageName)
+                    }
+                }
+                if (ui.activeSheet == SheetLayouts.SHEET_MEM) {
+                    topView.ensureSheetLayout(SheetLayouts.SHEET_MEM, list.size)
+                }
+                topView.invalidate()
             }
-            14 -> {
-                goPage(PagerRules.PAGE_CONSOLE)
-                setTab(PagerRules.TAB_TOOLS, 1)
-            }
-            15 -> goPage(PagerRules.PAGE_CONSOLE)
         }
     }
 
-    private fun activateButton(b: Int) {
-        when (b) {
-            0 -> goPage(3)
-            1 -> {
+    /** 弹层点击动作分发。 */
+    private fun onSheetHit(kind: Int, index: Int, value: Int) {
+        val type = ui.activeSheet
+        if (type == SheetLayouts.SHEET_NONE) return
+        when (kind) {
+            SheetLayouts.HIT_BACKDROP, SheetLayouts.HIT_CLOSE -> closeSheet()
+            SheetLayouts.HIT_ROW -> onSheetRow(type, index)
+            SheetLayouts.HIT_LOCK -> toggleMemLock(index)
+            SheetLayouts.HIT_SELECT_ALL -> toggleMemSelectAll()
+            SheetLayouts.HIT_SELECT_NONE -> {
+                ui.memSelectedPkgs.clear()
+                tickHaptic()
+                topView.invalidate()
+            }
+            SheetLayouts.HIT_CLEAN_NOW -> cleanSelectedApps()
+            SheetLayouts.HIT_MASTER_SWITCH -> when (type) {
+                SheetLayouts.SHEET_WIFI -> {
+                    val next = !state.wifiOn
+                    sheetWifiAnim = driveFast(sheetWifiAnim, ui.sheetWifiSwitchAnim, if (next) 1f else 0f, uSheetWifi)
+                    system.setWifiEnabled(next)
+                }
+                SheetLayouts.SHEET_BT -> {
+                    val next = !state.btOn
+                    sheetBtAnim = driveFast(sheetBtAnim, ui.sheetBtSwitchAnim, if (next) 1f else 0f, uSheetBt)
+                    system.setBluetoothEnabled(next)
+                }
+            }
+            SheetLayouts.HIT_REFRESH -> when (type) {
+                SheetLayouts.SHEET_WIFI -> system.refreshWifiDetails(triggerScan = true)
+                SheetLayouts.SHEET_BT -> system.refreshBluetoothDetails()
+            }
+            SheetLayouts.HIT_SYS_SETTINGS -> when (type) {
+                SheetLayouts.SHEET_WIFI -> system.openSystemWifiSettings()
+                else -> system.openSystemBluetoothSettings()
+            }
+            SheetLayouts.HIT_PAIR -> system.openSystemBluetoothSettings()
+            SheetLayouts.HIT_DISCONNECT -> system.disconnectWifi()
+            SheetLayouts.HIT_ZONE_CARD -> tickHaptic()
+            SheetLayouts.HIT_FAN_SEG -> {
+                fanModeAnim = driveFast(fanModeAnim, ui.fanModeAnim, fanModeToIndex(value).toFloat(), uFanMode)
+                system.setFanMode(value)
+            }
+            SheetLayouts.HIT_SHOT_TARGET -> takeScreenshotTarget(index)
+            SheetLayouts.HIT_COPY_SWITCH -> {
+                val next = !state.shotCopyClipboard
+                state.shotCopyClipboard = next
+                Prefs.setBool(service, Prefs.KEY_SHOT_COPY_CLIPBOARD, next)
+                sheetShotCopyAnim = driveFast(
+                    sheetShotCopyAnim, ui.sheetShotCopyAnim, if (next) 1f else 0f, uSheetShotCopy,
+                )
+                system.setShotCopyClipboard(next)
+                showToast(if (next) "截屏后复制到剪贴板" else "截屏不复制")
+            }
+            SheetLayouts.HIT_REC_TARGET -> {
+                sheetRecTargetAnim = driveFast(
+                    sheetRecTargetAnim, ui.sheetRecTargetAnim, index.coerceIn(0, 2).toFloat(), uSheetRecTarget,
+                )
+                system.setRecordTarget(index)
+            }
+            SheetLayouts.HIT_REC_FPS -> {
+                sheetRecFpsAnim = driveFast(sheetRecFpsAnim, ui.sheetRecFpsAnim, if (value >= 50) 1f else 0f, uSheetRecFps)
+                system.setRecordFps(value)
+            }
+            SheetLayouts.HIT_REC_INTERNAL -> {
+                val next = !state.recordInternal
+                sheetRecInternalAnim = driveFast(
+                    sheetRecInternalAnim, ui.sheetRecInternalAnim, if (next) 1f else 0f, uSheetRecInternal,
+                )
+                system.setRecordInternal(next)
+            }
+            SheetLayouts.HIT_REC_MIC -> {
+                val next = !state.recordMic
+                sheetRecMicAnim = driveFast(sheetRecMicAnim, ui.sheetRecMicAnim, if (next) 1f else 0f, uSheetRecMic)
+                system.setRecordMic(next)
+            }
+            SheetLayouts.HIT_REC_START -> {
+                closeSheet()
                 settleTop(open = false, initialProgressVelocity = 0f)
-                mainHandler.postDelayed({ system.openSettings() }, 280L)
+                mainHandler.postDelayed({ system.startRecordingPlaceholder() }, 320L)
             }
-            2 -> settleTop(open = false, initialProgressVelocity = 0f)
+            SheetLayouts.HIT_REC_DONE -> closeSheet()
+            SheetLayouts.HIT_CAL_RESET -> {
+                system.resetDisplayDefaults()
+                showToast("已恢复显示默认值")
+            }
+            SheetLayouts.HIT_CAL_DONE -> closeSheet()
         }
     }
 
-    private fun screenshotFlow() {
+    /** MEM / WIFI / BT 的列表行点击。 */
+    private fun onSheetRow(type: Int, index: Int) {
+        when (type) {
+            SheetLayouts.SHEET_MEM -> {
+                val app = ui.memApps.getOrNull(index) ?: return
+                if (!app.cleanable) {
+                    showToast("${app.label} · 前台或系统核心，已跳过")
+                    return
+                }
+                if (ui.memSelectedPkgs.contains(app.packageName)) {
+                    ui.memSelectedPkgs.remove(app.packageName)
+                } else {
+                    ui.memSelectedPkgs.add(app.packageName)
+                }
+                topView.invalidate()
+            }
+            SheetLayouts.SHEET_WIFI -> {
+                val net = state.wifiNetworks.getOrNull(index) ?: return
+                if (net.connected) {
+                    showToast("已连接 ${net.ssid}")
+                } else if (net.secured && net.bssid.isNotEmpty()) {
+                    showToast("需要密码 · 已打开系统 Wi-Fi 设置")
+                    system.connectSavedWifi(net.ssid)
+                } else {
+                    system.connectSavedWifi(net.ssid)
+                }
+            }
+            SheetLayouts.SHEET_BT -> {
+                val dev = state.btDevices.getOrNull(index) ?: return
+                showToast(if (dev.connected) "${dev.name} 已连接" else "已打开系统蓝牙设置配对 ${dev.name}")
+                if (!dev.connected) system.openSystemBluetoothSettings()
+            }
+        }
+    }
+
+    /** 白名单（锁定）开关：写入 Prefs 并从待清理集合移除。 */
+    private fun toggleMemLock(index: Int) {
+        val app = ui.memApps.getOrNull(index) ?: return
+        val locked = ui.memWhitelistPkgs.contains(app.packageName)
+        if (locked) {
+            ui.memWhitelistPkgs.remove(app.packageName)
+            Prefs.removeMemWhitelist(service, app.packageName)
+        } else {
+            ui.memWhitelistPkgs.add(app.packageName)
+            Prefs.addMemWhitelist(service, app.packageName)
+            ui.memSelectedPkgs.remove(app.packageName)
+        }
+        tickHaptic()
+        topView.invalidate()
+    }
+
+    /** 全选 / 取消全选（只针对未锁定的可清理后台）。 */
+    private fun toggleMemSelectAll() {
+        val candidates = ui.memApps.filter { it.cleanable && it.packageName !in ui.memWhitelistPkgs }
+        if (candidates.isEmpty()) {
+            showToast("没有可清理的后台应用")
+            return
+        }
+        val allSelected = candidates.all { ui.memSelectedPkgs.contains(it.packageName) }
+        if (allSelected) {
+            for (app in candidates) ui.memSelectedPkgs.remove(app.packageName)
+        } else {
+            for (app in candidates) ui.memSelectedPkgs.add(app.packageName)
+        }
+        tickHaptic()
+        topView.invalidate()
+    }
+
+    /** 一键清理选中的后台应用（真实 `am kill`），完成后 toast 并刷新列表。 */
+    private fun cleanSelectedApps() {
+        val targets = ui.memApps
+            .filter { ui.memSelectedPkgs.contains(it.packageName) && it.packageName !in ui.memWhitelistPkgs }
+            .map { it.packageName }
+        if (targets.isEmpty()) {
+            showToast("请先勾选要清理的应用")
+            return
+        }
+        ui.memLoading = true
+        topView.invalidate()
+        processManager.cleanBackgroundApps(targets, ui.memWhitelistPkgs) { cleaned, freedMb ->
+            mainHandler.post {
+                ui.memSelectedPkgs.clear()
+                showToast(
+                    if (cleaned > 0) "已清理 $cleaned 个应用 · 释放 ${freedMb.roundToInt()}MB"
+                    else "没有可清理的应用"
+                )
+                processManager.loadRunningApps { list ->
+                    mainHandler.post {
+                        ui.memApps = list
+                        ui.memLoading = false
+                        if (ui.activeSheet == SheetLayouts.SHEET_MEM) {
+                            topView.ensureSheetLayout(SheetLayouts.SHEET_MEM, list.size)
+                        }
+                        topView.invalidate()
+                    }
+                }
+            }
+        }
+    }
+
+    /** 截屏目标（0 上屏 / 1 下屏 / 2 双屏拼接）：先收面板再延时截取，避开覆盖层本身。 */
+    private fun takeScreenshotTarget(index: Int) {
+        closeSheet()
         settleTop(open = false, initialProgressVelocity = 0f)
         mainHandler.postDelayed({
             hideForScreenshot = true
             refreshWindows()
             mainHandler.postDelayed({
-                system.takeScreenshot {
+                system.takeScreenshot(index, state.shotCopyClipboard) {
                     hideForScreenshot = false
                     refreshWindows()
                 }
             }, 70L)
-        }, 300L)
+        }, 220L)
+    }
+
+    /* ======================= 性能采样生命周期 ======================= */
+
+    /**
+     * 采样闸门：只有「面板展开 + 停在性能台 + 用户没手动暂停」才实时采样。
+     *
+     * 其余情况停止（用户手动暂停时转为 `pause()`，保留曲线与暂停态）。
+     */
+    private fun syncPerfMonitor() {
+        if (BuildConfig.DEBUG && debugDemoPerfActive) {
+            perfMonitor.stop()
+            return
+        }
+        val onPerf = topState == TOP_OPEN && ui.page == PagerRules.PAGE_PERF
+        if (onPerf && !perfUserPaused) {
+            perfMonitor.start(ui.perfIntervalMs, ui.thermalWarnC)
+        } else if (perfUserPaused && onPerf) {
+            perfMonitor.pause()
+        } else {
+            perfMonitor.stop()
+        }
     }
 
     private fun settleTop(open: Boolean, initialProgressVelocity: Float) {
@@ -1381,14 +2452,26 @@ class GestureController private constructor(
         val target = if (open) 1f else 0f
         if (open) {
             topState = TOP_OPEN
-            syncTileAnimations(animate = false)
-            topView.layoutPanel()
+            // 面板打开前同步一次主题与偏好：系统日夜模式 / 设置页色板变更立刻生效
+            topView.syncTheme(service)
+            bottomView.syncTheme(service)
+            ui.thermalWarnC = Prefs.thermalWarnC(service)
+            ui.perfIntervalMs = Prefs.perfIntervalMs(service)
+            ui.memWhitelistPkgs.clear()
+            ui.memWhitelistPkgs.addAll(Prefs.memWhitelist(service))
+            state.shotCopyClipboard = Prefs.shotCopyClipboard(service)
+            syncQuickTileAnimations(animate = false)
+            // 尊重系统「移除动画」：先同步 scale，再按当前状态静默 seed 一次，首帧指示器不错位
+            syncMotionScale()
             system.onPanelOpening()
-            syncTileAnimations(animate = true)
+            syncQuickTileAnimations(animate = true)
+            seedPanelMotionState()
             topView.invalidate()
             mediaStore.startListening()
+            syncPerfMonitor()
         } else {
             topState = TOP_SETTLING
+            perfMonitor.stop()
         }
         val anim = animEngine.animate(
             start = start,
@@ -1412,6 +2495,7 @@ class GestureController private constructor(
                     topState = TOP_IDLE
                     system.stopClock()
                     mediaStore.stopListening()
+                    perfMonitor.stop()
                 }
                 refreshWindows()
             },
@@ -1424,22 +2508,17 @@ class GestureController private constructor(
     private fun resetControlView() {
         pageAnim?.let { animEngine.cancel(it) }
         pageAnim = null
-        tabAnim?.let { animEngine.cancel(it) }
-        tabAnim = null
         utilTabAnim?.let { animEngine.cancel(it) }
         utilTabAnim = null
         utilRippleAnim?.let { animEngine.cancel(it) }
         utilRippleAnim = null
+        sheetAnimRef?.let { animEngine.cancel(it) }
+        sheetAnimRef = null
         ui.page = 0
         ui.pageFrom = 0
         ui.pageDragPx = 0f
         ui.pageAnim = 1f
         ui.pageAnimating = false
-        ui.tab = 0
-        ui.tabFrom = 0
-        ui.tabDir = 1
-        ui.tabAnim = 1f
-        ui.tabAnimating = false
         ui.utilTab = 0
         ui.utilTabFrom = 0
         ui.utilTabDir = 1
@@ -1457,30 +2536,38 @@ class GestureController private constructor(
         utilPadActive = false
         utilPadPointers = 0
         InputBridge.stop()
-        ui.consoleScrollY = 0f
+        ui.activeSheet = SheetLayouts.SHEET_NONE
+        ui.sheetAnim = 0f
+        ui.sheetScrollY = 0f
+        ui.memApps = emptyList()
+        ui.memLoading = false
+        ui.memSelectedPkgs.clear()
         ui.notifsScrollY = 0f
-        ui.draggingConsoleSlider = -1
         ui.mediaSeeking = false
         ui.mediaSeekRatio = 0f
-        ui.recordSheetOpen = false
-        ui.sheetPressed = 0
-        ui.sheetPressedValue = 0
-        ui.pressedConsoleKind = 0
-        ui.pressedConsoleIndex = -1
-        ui.pressedConsoleValue = 0
+        ui.briDragRatio = -1f
+        ui.volDragRatio = -1f
         ui.pressedNotifKind = 0
         ui.pressedNotifIndex = -1
         ui.pressedMedia = -1
-        ui.pressedTile = -1
-        ui.pressedButton = -1
         ui.pressedNav = -1
+        ui.pressedSample = false
+        ui.pressedTheme = false
         ui.pressedClose = false
-        activeConsoleSlider = -1
-        activeSlider = -1
+        ui.pressedHitKind = 0
+        ui.pressedHitIndex = -1
+        ui.pressedHitValue = 0
         panelAxis = 0
         pressKind = PK_NONE
         pressIndex = -1
         pressValue = 0
+        // 收起完成：停掉全部惯性滚动与弹簧，回到严格静止（零帧开销）
+        notifsFling.stop()
+        sheetFling.stop()
+        cancelMotionSlots()
+        ui.pressPulse = 0f
+        ui.pressAnim = 0f
+        ui.sliderThumbAnim = 0f
     }
 
     private fun settlePageAnimations() {
@@ -1490,12 +2577,8 @@ class GestureController private constructor(
             ui.pageAnim = 1f
             ui.pageAnimating = false
         }
-        if (ui.tabAnimating) {
-            tabAnim?.let { animEngine.cancel(it) }
-            tabAnim = null
-            ui.tabFrom = ui.tab
-            ui.tabAnim = 1f
-            ui.tabAnimating = false
+        if (ui.sheetAnim < 0.999f && ui.activeSheet != SheetLayouts.SHEET_NONE) {
+            ui.sheetAnim = 1f
         }
         if (ui.utilTabAnimating) {
             utilTabAnim?.let { animEngine.cancel(it) }
@@ -1505,32 +2588,40 @@ class GestureController private constructor(
             ui.utilTabAnimating = false
         }
         ui.pageDragPx = 0f
+        settleNavIndicator()
     }
 
     private fun clearPressState() {
         pressKind = PK_NONE
         pressIndex = -1
         pressValue = 0
-        ui.pressedTile = -1
-        ui.pressedButton = -1
         ui.pressedMedia = -1
-        ui.pressedConsoleKind = 0
-        ui.pressedConsoleIndex = -1
-        ui.pressedConsoleValue = 0
         ui.pressedNotifKind = 0
         ui.pressedNotifIndex = -1
-        ui.sheetPressed = 0
         ui.utilPressedKind = 0
         ui.utilPressedIndex = -1
-        ui.sheetPressedValue = 0
+        ui.pressedHitKind = 0
+        ui.pressedHitIndex = -1
+        ui.pressedHitValue = 0
+        ui.pressPulse = 0f
         ui.pressedNav = -1
+        ui.pressedSample = false
+        ui.pressedTheme = false
         ui.pressedClose = false
     }
 
-    private fun goPage(n: Int) {
-        val target = if (n in 0..3) n else 0
-        if (target == ui.page) return
-        if (ui.page == 3 && target != 3) InputBridge.stop()
+    /**
+     * 切到指定页（0 性能台 / 1 全部控制 / 2 通知 / 3 实用工具）。
+     * [utilTabOverride] ≥ 0 时直接落到该实用工具分页（0 触控板 / 1 软键盘）。
+     */
+    private fun goPage(n: Int, utilTabOverride: Int = -1) {
+        val target = PagerRules.clampPage(n)
+        if (target == ui.page && utilTabOverride < 0) {
+            syncPerfMonitor()
+            return
+        }
+        if (ui.page == PagerRules.PAGE_UTILITY && target != PagerRules.PAGE_UTILITY) InputBridge.stop()
+        if (ui.activeSheet != SheetLayouts.SHEET_NONE) closeSheet()
         val old = ui.page
         pageAnim?.let { animEngine.cancel(it) }
         pageAnim = null
@@ -1539,21 +2630,28 @@ class GestureController private constructor(
         ui.pageDragPx = 0f
         ui.pageAnim = 0f
         ui.pageAnimating = true
+        driveNavIndicator(target)
         clearPressState()
         when (target) {
-            1 -> {
-                ui.consoleScrollY = 0f
-                topView.ensureConsoleLayout(ui.tab)
-                if (ui.tab == PagerRules.TAB_PERF) refreshBgTaskCount()
+            PagerRules.PAGE_PERF -> {
+                topView.ensurePerfLayout()
+                refreshBgTaskCount()
             }
-            2 -> {
+            PagerRules.PAGE_CONTROL -> {
+                topView.ensureControlLayout()
+                syncQuickTileAnimations(animate = false)
+            }
+            PagerRules.PAGE_NOTIFS -> {
                 ui.notifsScrollY = 0f
+                topView.ensureNotifsLayout(ui)
                 refreshNotifsPage()
             }
-            3 -> {
+            PagerRules.PAGE_UTILITY -> {
                 loadUtilPrefs()
-                ui.utilTab = 0
-                ui.utilTabFrom = 0
+                val tab = if (utilTabOverride >= 0) utilTabOverride.coerceIn(0, 1) else 0
+                ui.utilTab = tab
+                ui.utilTabFrom = tab
+                ui.utilTabPos = tab.toFloat()
                 ui.utilTabDir = 1
                 ui.utilTabAnim = 1f
                 ui.utilTabAnimating = false
@@ -1566,7 +2664,7 @@ class GestureController private constructor(
                 ui.utilPadRippleAnim = 1f
                 utilPadActive = false
                 utilPadPointers = 0
-                topView.ensureUtilityLayout(0)
+                topView.ensureUtilityLayout(ui.utilTab)
                 InputBridge.prewarm()
             }
         }
@@ -1583,10 +2681,12 @@ class GestureController private constructor(
                 ui.pageAnim = 1f
                 ui.pageAnimating = false
                 topView.invalidate()
+                syncPerfMonitor()
             },
         )
         pageAnim = if (anim.isActive) anim else null
         topView.invalidate()
+        syncPerfMonitor()
     }
 
     /* ======================= 实用工具（触控板 / 键盘） ======================= */
@@ -1726,6 +2826,7 @@ class GestureController private constructor(
                 if (utilHit.kind != UtilityLayout.HIT_PAD_SPEED || utilHit.value != v) return
                 if (ui.utilHaptic) clickHaptic()
                 ui.utilSpeed = v
+                utilSpeedAnim = driveFast(utilSpeedAnim, ui.utilSpeedAnim, v.toFloat(), uUtilSpeed)
                 Prefs.setInt(service, Prefs.KEY_UTIL_SPEED, v)
                 showToast("指针速度 · " + when (v) { 0 -> "慢"; 2 -> "快"; else -> "标准" })
                 topView.invalidate()
@@ -1735,6 +2836,9 @@ class GestureController private constructor(
                 if (!lay.hitPad(dx, dy, utilHit) || utilHit.kind != UtilityLayout.HIT_PAD_NATURAL) return
                 if (ui.utilHaptic) clickHaptic()
                 ui.utilNatural = !ui.utilNatural
+                utilNaturalAnim = driveFast(
+                    utilNaturalAnim, ui.utilNaturalAnim, if (ui.utilNatural) 1f else 0f, uUtilNatural,
+                )
                 Prefs.setBool(service, Prefs.KEY_UTIL_NATURAL, ui.utilNatural)
                 showToast("自然滚动 · " + if (ui.utilNatural) "开启" else "关闭")
                 topView.invalidate()
@@ -1743,12 +2847,93 @@ class GestureController private constructor(
                 if (ui.utilTab != 0) return
                 if (!lay.hitPad(dx, dy, utilHit) || utilHit.kind != UtilityLayout.HIT_PAD_HAPTIC) return
                 ui.utilHaptic = !ui.utilHaptic
+                utilHapticAnim = driveFast(
+                    utilHapticAnim, ui.utilHapticAnim, if (ui.utilHaptic) 1f else 0f, uUtilHaptic,
+                )
                 Prefs.setBool(service, Prefs.KEY_UTIL_HAPTIC, ui.utilHaptic)
                 if (ui.utilHaptic) clickHaptic()
                 showToast("点击反馈 · " + if (ui.utilHaptic) "开启" else "关闭")
                 topView.invalidate()
             }
             7 -> {
+                if (ui.utilTab != 1 || !lay.kbClear.contains(dx, dy)) return
+                if (ui.utilHaptic) clickHaptic()
+                clearUtilityInput()
+                showToast("输入已清空")
+                topView.invalidate()
+            }
+        }
+    }
+
+    /** 实用工具页新增按钮：顶栏主题/主题色/返回、中键、指针居中、上屏快捷导航、键盘发送/清空。 */
+    private fun onUtilMisc(kind: Int, dx: Float, dy: Float) {
+        val lay = topView.ensureUtilityLayout(ui.utilTab) ?: return
+        when (kind) {
+            UtilityLayout.HIT_THEME_BTN, UtilityLayout.HIT_MOON_BTN -> {
+                val nextMode = if (topView.m3.isDark) Prefs.THEME_MODE_LIGHT else Prefs.THEME_MODE_DARK
+                if (kind == UtilityLayout.HIT_THEME_BTN) {
+                    val cur = topView.m3.paletteId
+                    val list = com.sour.duoglide.overlay.M3Palettes.ALL
+                    val next = list[(list.indexOfFirst { it.id == cur } + 1) % list.size]
+                    Prefs.setPaletteId(service, next.id)
+                    topView.syncTheme(service)
+                    bottomView.syncTheme(service)
+                    topView.invalidate()
+                    bottomView.invalidate()
+                    showToast("已切换主题色：" + next.name)
+                } else {
+                    Prefs.setThemeMode(service, nextMode)
+                    topView.syncTheme(service)
+                    bottomView.syncTheme(service)
+                    topView.invalidate()
+                    bottomView.invalidate()
+                    showToast(if (nextMode == Prefs.THEME_MODE_DARK) "已切换到深色" else "已切换到浅色")
+                }
+            }
+            UtilityLayout.HIT_BACK_CONSOLE -> goPage(PagerRules.PAGE_CONTROL)
+            UtilityLayout.HIT_MID_CLICK -> {
+                if (!lay.midBtn.contains(dx, dy)) return
+                if (ui.utilHaptic) clickHaptic()
+                InputBridge.click(2)
+                showToast("已发送中键点击")
+            }
+            UtilityLayout.HIT_CENTER_PTR -> {
+                if (!lay.centerBtn.contains(dx, dy)) return
+                if (ui.utilHaptic) clickHaptic()
+                InputBridge.moveBy(-4000f, -4000f)
+                InputBridge.moveBy(960f, 540f)
+                showToast("指针已居中")
+            }
+            UtilityLayout.HIT_UPPER_BACK -> {
+                if (!lay.upperBack.contains(dx, dy)) return
+                if (ui.utilHaptic) clickHaptic()
+                InputBridge.key(KeyEvent.KEYCODE_BACK)
+                showToast("已发送上屏返回")
+            }
+            UtilityLayout.HIT_UPPER_HOME -> {
+                if (!lay.upperHome.contains(dx, dy)) return
+                if (ui.utilHaptic) clickHaptic()
+                InputBridge.key(KeyEvent.KEYCODE_HOME)
+                showToast("已发送上屏主页")
+            }
+            UtilityLayout.HIT_UPPER_RECENTS -> {
+                if (!lay.upperRecents.contains(dx, dy)) return
+                if (ui.utilHaptic) clickHaptic()
+                InputBridge.key(KeyEvent.KEYCODE_APP_SWITCH)
+                showToast("已打开上屏多任务")
+            }
+            UtilityLayout.HIT_UPPER_SHOT -> {
+                if (!lay.upperShot.contains(dx, dy)) return
+                if (ui.utilHaptic) clickHaptic()
+                settleTop(open = false, initialProgressVelocity = 0f)
+                mainHandler.postDelayed({ system.takeScreenshot(0, state.shotCopyClipboard) }, 260L)
+            }
+            UtilityLayout.HIT_KB_SEND -> {
+                if (ui.utilTab != 1 || !lay.kbSend.contains(dx, dy)) return
+                if (ui.utilHaptic) clickHaptic()
+                handleUtilityKey("ENTER")
+            }
+            UtilityLayout.HIT_KB_CLEAR -> {
                 if (ui.utilTab != 1 || !lay.kbClear.contains(dx, dy)) return
                 if (ui.utilHaptic) clickHaptic()
                 clearUtilityInput()
@@ -1840,7 +3025,10 @@ class GestureController private constructor(
         utilPadPointers = 0
         panelTouch = PT_NONE
         clearUtilityInput()
-        clearPressState()
+        releasePressPulse(clearNow = true)
+        utilTabPosAnim = driveSlot(
+            utilTabPosAnim, ui.utilTabPos, t.toFloat(), SpringPreset.EXPRESSIVE_SPATIAL, uUtilTabPos,
+        )
         topView.ensureUtilityLayout(t)
         ui.utilTabAnim = 0f
         ui.utilTabAnimating = true
@@ -1862,103 +3050,6 @@ class GestureController private constructor(
         )
         utilTabAnim = if (anim.isActive) anim else null
         topView.invalidate()
-    }
-
-    private fun setTab(index: Int, dir: Int) {
-        val t = index.coerceIn(0, PagerRules.TAB_COUNT - 1)
-        if (t == ui.tab) return
-        tabAnim?.let { animEngine.cancel(it) }
-        tabAnim = null
-        ui.tabFrom = ui.tab
-        ui.tabDir = dir
-        ui.tab = t
-        ui.consoleScrollY = 0f
-        topView.ensureConsoleLayout(t)
-        if (t == PagerRules.TAB_PERF) refreshBgTaskCount()
-        clearPressState()
-        ui.tabAnim = 0f
-        ui.tabAnimating = true
-        val anim = animEngine.animate(
-            start = 0f,
-            target = 1f,
-            preset = SpringPreset.CRITICAL,
-            update = { v ->
-                ui.tabAnim = v.coerceIn(0f, 1f)
-                topView.invalidate()
-            },
-            end = {
-                tabAnim = null
-                ui.tabAnim = 1f
-                ui.tabAnimating = false
-                topView.invalidate()
-            },
-        )
-        tabAnim = if (anim.isActive) anim else null
-        topView.invalidate()
-    }
-
-    private fun onConsoleSeg(id: Int, value: Int) {
-        when (id) {
-            ConsoleLayout.SEG_SCREEN_MODE -> system.setScreenMode(value)
-            ConsoleLayout.SEG_PERF -> system.setPerformanceMode(value)
-            ConsoleLayout.SEG_FAN -> system.setFanMode(value)
-            ConsoleLayout.SEG_REFRESH -> system.setRefreshHz(value)
-            ConsoleLayout.SEG_FOCUS -> system.setFocusLock(value)
-            ConsoleLayout.SEG_AUDIO -> system.setAudioRoute(value)
-        }
-    }
-
-    private fun onConsoleAction(id: Int) {
-        when (id) {
-            ConsoleLayout.ACT_CLEAN -> system.cleanMemory()
-            ConsoleLayout.ACT_RESET_DISPLAY -> system.resetDisplayDefaults()
-            ConsoleLayout.ACT_RECORD -> openRecordSheet()
-            ConsoleLayout.ACT_DRAWER -> {
-                settleTop(open = false, initialProgressVelocity = 0f)
-                mainHandler.postDelayed({ firedRecents() }, 300L)
-            }
-        }
-    }
-
-    private fun applyConsoleSlider(sliderIndex: Int, dxDesign: Float) {
-        val lay = topView.ensureConsoleLayout(ui.tab) ?: return
-        if (sliderIndex !in lay.sliders.indices) return
-        val s = lay.sliders[sliderIndex]
-        val v = s.valueAt(dxDesign)
-        when (s.id) {
-            ConsoleLayout.SL_BRIGHT_DUAL -> system.setBrightnessChannelLive(SystemController.CHANNEL_DUAL, v)
-            ConsoleLayout.SL_BRIGHT_UPPER -> system.setBrightnessChannelLive(SystemController.CHANNEL_UPPER, v)
-            ConsoleLayout.SL_BRIGHT_LOWER -> system.setBrightnessChannelLive(SystemController.CHANNEL_LOWER, v)
-            ConsoleLayout.SL_VOL_MAIN -> system.setVolumeChannelLive(SystemController.VOL_MAIN, v)
-            ConsoleLayout.SL_VOL_LOWER -> system.setVolumeChannelLive(SystemController.VOL_LOWER, v)
-            ConsoleLayout.SL_VOL_MEDIA -> system.setVolumeChannelLive(SystemController.VOL_MEDIA, v)
-            ConsoleLayout.SL_TEMP_UPPER -> system.setCalibration(v, state.tempLower, state.satUpper, state.satLower)
-            ConsoleLayout.SL_TEMP_LOWER -> system.setCalibration(state.tempUpper, v, state.satUpper, state.satLower)
-            ConsoleLayout.SL_SAT_UPPER -> system.setCalibration(state.tempUpper, state.tempLower, v, state.satLower)
-            ConsoleLayout.SL_SAT_LOWER -> system.setCalibration(state.tempUpper, state.tempLower, state.satUpper, v)
-        }
-        topView.invalidate()
-    }
-
-    private fun commitConsoleSlider(sliderIndex: Int) {
-        val lay = topView.ensureConsoleLayout(ui.tab) ?: return
-        if (sliderIndex !in lay.sliders.indices) return
-        val s = lay.sliders[sliderIndex]
-        when (s.id) {
-            ConsoleLayout.SL_BRIGHT_DUAL -> system.commitBrightnessChannel(SystemController.CHANNEL_DUAL, state.brightness)
-            ConsoleLayout.SL_BRIGHT_UPPER -> system.commitBrightnessChannel(SystemController.CHANNEL_UPPER, state.brightnessUpper)
-            ConsoleLayout.SL_BRIGHT_LOWER -> system.commitBrightnessChannel(SystemController.CHANNEL_LOWER, state.brightnessLower)
-            ConsoleLayout.SL_VOL_LOWER -> commitLowerVolume()
-            ConsoleLayout.SL_TEMP_UPPER, ConsoleLayout.SL_TEMP_LOWER -> {
-                showToast("色温校准 · 已保存（系统暂仅开放全局饱和度）")
-            }
-            ConsoleLayout.SL_SAT_UPPER, ConsoleLayout.SL_SAT_LOWER -> {
-                system.applySaturationCalibration()
-                val avg = ((state.satUpper + state.satLower) / 2f).roundToInt().coerceIn(0, 100)
-                showToast("饱和度 · 已应用（全局近似 $avg%）")
-            }
-            else -> Unit
-        }
     }
 
     private fun commitLowerVolume() {
@@ -1995,16 +3086,10 @@ class GestureController private constructor(
         }
     }
 
-    private fun currentMaxScroll(): Float = when (ui.page) {
-        1 -> topView.ensureConsoleLayout(ui.tab)?.maxScroll ?: 0f
-        2 -> topView.ensureNotifsLayout(ui)?.maxScroll ?: 0f
-        else -> 0f
-    }
-
+    /** 通知列表纵向滚动（只有通知中心页可滚动；弹层滚动走 `ui.sheetScrollY`）。 */
     private fun applyScroll(yDesign: Float) {
-        val maxS = currentMaxScroll()
-        val v = (scrollStart + (scrollDownY - yDesign)).coerceIn(0f, maxS)
-        if (ui.page == 1) ui.consoleScrollY = v else ui.notifsScrollY = v
+        val maxS = topView.ensureNotifsLayout(ui)?.maxScroll ?: 0f
+        ui.notifsScrollY = (scrollStart + (scrollDownY - yDesign)).coerceIn(0f, maxS)
         topView.invalidate()
     }
 
@@ -2029,7 +3114,7 @@ class GestureController private constructor(
     /* ======================= 通知 ======================= */
 
     private fun onNotificationsChanged() {
-        if (topState == TOP_OPEN && ui.page == 2 && !ui.recordSheetOpen) {
+        if (topState == TOP_OPEN && ui.page == PagerRules.PAGE_NOTIFS) {
             refreshNotifsPage()
             topView.invalidate()
         }
@@ -2130,40 +3215,6 @@ class GestureController private constructor(
         }
     }
 
-    /* ======================= 录屏设置弹层 ======================= */
-
-    private fun openRecordSheet() {
-        ui.recordSheetOpen = true
-        ui.sheetPressed = 0
-        ui.sheetPressedValue = 0
-        panelTouch = PT_NONE
-        clearPressState()
-        topView.ensureRecordSheetLayout()
-        topView.invalidate()
-    }
-
-    private fun closeRecordSheet() {
-        ui.recordSheetOpen = false
-        ui.sheetPressed = 0
-        ui.sheetPressedValue = 0
-        topView.invalidate()
-    }
-
-    private fun onSheetAction(kind: Int, value: Int) {
-        when (kind) {
-            RecordSheetLayout.HIT_CLOSE, RecordSheetLayout.HIT_CANCEL -> closeRecordSheet()
-            RecordSheetLayout.HIT_START -> {
-                closeRecordSheet()
-                settleTop(open = false, initialProgressVelocity = 0f)
-                mainHandler.postDelayed({ system.startRecordingPlaceholder() }, 320L)
-            }
-            RecordSheetLayout.HIT_TARGET -> system.setRecordTarget(value)
-            RecordSheetLayout.HIT_FPS -> system.setRecordFps(value)
-            RecordSheetLayout.HIT_AUDIO -> system.setRecordInternal(!state.recordInternal)
-            RecordSheetLayout.HIT_MIC -> system.setRecordMic(!state.recordMic)
-        }
-    }
-
     /* ======================= 底部：上滑 / 按住 ======================= */
 
     private fun bottomScreenY(event: MotionEvent): Float =
@@ -2223,12 +3274,16 @@ class GestureController private constructor(
                     }
                     BOTTOM_HOLDING -> {
                         updateBottomVelocity(screenY, event.eventTime)
-                        holdLastMoveMs = SystemClock.uptimeMillis()
-                        if (holdStartMs != 0L) {
-                            val dyUp = bottomDownScreenY - screenY
-                            if (!GestureMath.isWithinHoldTolerance(screenY, holdAnchorScreenY, holdTolerancePx, dyUp, bottomThresholdPx)) {
-                                cancelHold()
-                            }
+                        val dyUp = bottomDownScreenY - screenY
+                        if (dyUp < bottomThresholdPx - slopPx) {
+                            cancelHold()
+                        } else if (abs(screenY - holdAnchorScreenY) > holdTolerancePx) {
+                            // 持续上滑时移动计时起点，容差内的抖动不影响停留。
+                            holdAnchorScreenY = screenY
+                            holdStartMs = event.eventTime
+                            holdChargeNow = 0f
+                            bottomView.holdCharge = 0f
+                            bottomView.invalidate()
                         }
                     }
                     BOTTOM_RECENTS -> {
@@ -2316,8 +3371,8 @@ class GestureController private constructor(
     private fun enterHold(screenY: Float) {
         bottomState = BOTTOM_HOLDING
         holdAnchorScreenY = screenY
-        holdStartMs = 0L
-        holdLastMoveMs = SystemClock.uptimeMillis()
+        holdStartMs = SystemClock.uptimeMillis()
+        holdMs = Prefs.getInt(service, Prefs.KEY_HOLD_MS, GestureMath.HOLD_DURATION_MS.toInt()).coerceIn(180, 800).toLong()
         holdChargeNow = 0f
         bottomView.holding = true
         bottomView.holdCharge = 0f
@@ -2395,6 +3450,8 @@ class GestureController private constructor(
         recentsIgnoreUntilUp = fromGesture
         recentsOpenAt = SystemClock.uptimeMillis()
         recentsUi.resetForOpen()
+        // 尊重系统「移除动画」：最近任务升起沿用同一 scale 纪律
+        syncMotionScale()
         drawerUi.active = false
         drawerProgress = 0f
         bottomView.drawerActive = false
@@ -2509,6 +3566,7 @@ class GestureController private constructor(
             RecentsMetrics.HIT_OPEN_DRAWER -> {
                 if (hit.index == 0) recentsUi.pressedHeader = 2 else recentsUi.pressedDockDrawer = true
             }
+            RecentsMetrics.HIT_THEME -> recentsUi.pressedHeader = 3
             RecentsMetrics.HIT_PREV -> recentsUi.pressedPrev = true
             RecentsMetrics.HIT_NEXT -> recentsUi.pressedNext = true
             RecentsMetrics.HIT_DOT -> recentsUi.pressedDot = hit.index
@@ -2613,6 +3671,15 @@ class GestureController private constructor(
             RecentsMetrics.HIT_OPEN_DRAWER -> {
                 clickHaptic()
                 openDrawer()
+            }
+            RecentsMetrics.HIT_THEME -> {
+                clickHaptic()
+                val nextMode = if (topView.m3.isDark) Prefs.THEME_MODE_LIGHT else Prefs.THEME_MODE_DARK
+                Prefs.setThemeMode(service, nextMode)
+                topView.syncTheme(service)
+                bottomView.syncTheme(service)
+                topView.invalidate()
+                bottomView.invalidate()
             }
             RecentsMetrics.HIT_DOCK_APP -> launchDockApp(upHit.index)
             RecentsMetrics.HIT_PREV -> {
@@ -3034,11 +4101,15 @@ class GestureController private constructor(
 
     private fun openDrawer() {
         if (drawerUi.active) return
+        syncMotionScale()
         drawerUi.active = true
         drawerUi.resetTransient()
+        drawerFling.stop()
         loadDrawerPrefs()
         drawerUi.filter = 0
         drawerUi.query = ""
+        // 偏好读完再 seed：排序 / 筛选指示器首帧就落在真实选项上（不滑一小段）
+        seedDrawerMotionState()
         bottomView.drawerActive = true
         refreshWindows()
         if (drawerUi.loaded) {
@@ -3076,7 +4147,8 @@ class GestureController private constructor(
     private fun closeDrawer() {
         if (!drawerUi.active) return
         cancelDrawerLongPress()
-        clearDrawerPress()
+        releaseDrawerPress(clearNow = true)
+        drawerFling.stop()
         drawerUi.pickerOpen = false
         drawerUi.pickerEntry = null
         drawerUi.searchFocused = false
@@ -3096,6 +4168,7 @@ class GestureController private constructor(
                 bottomView.drawerProgress = 0f
                 drawerUi.active = false
                 bottomView.drawerActive = false
+                cancelDrawerMotionSlots()
                 drawerUi.resetTransient()
                 bottomView.invalidate()
                 refreshWindows()
@@ -3107,7 +4180,9 @@ class GestureController private constructor(
 
     private fun closeDrawerAndRecents() {
         cancelDrawerLongPress()
-        clearDrawerPress()
+        releaseDrawerPress(clearNow = true)
+        drawerFling.stop()
+        cancelDrawerMotionSlots()
         drawerUi.resetTransient()
         drawerAnim?.let { animEngine.cancel(it) }
         drawerAnim = null
@@ -3137,6 +4212,8 @@ class GestureController private constructor(
             drawerProgress = 1f
             bottomView.drawerProgress = 1f
         }
+        // 手指落下立刻收住惯性：随时可打断
+        drawerFling.stop()
         val dx = event.x / u
         val dy = screenY / u
         drawerDownX = dx
@@ -3148,7 +4225,12 @@ class GestureController private constructor(
         drawerMoved = false
         drawerScrollMode = false
         drawerLongFired = false
+        // 预置速度采样起点：一旦判定为纵向拖动，EMA 速度立刻有依据
+        drawerFling.begin(dy, event.eventTime)
+        // 命中前先收一层按压脉冲（新按下重新起跑），避免上一次的弹回清掉本次索引
+        releaseDrawerPress(clearNow = true)
         val lay = bottomView.ensureDrawerLayout(drawerUi) ?: return
+        beginDrawerPress()
 
         // 长按选屏弹层优先
         if (drawerUi.pickerOpen) {
@@ -3179,7 +4261,7 @@ class GestureController private constructor(
                 drawerPressedKind = -1
                 drawerPressedIndex = -2
             } else {
-                drawerUi.searchFocused = false
+                setDrawerSearchFocus(false)
                 drawerPressedKind = -1
                 drawerPressedIndex = -2
                 bottomView.invalidate()
@@ -3187,6 +4269,12 @@ class GestureController private constructor(
             return
         }
 
+        if (lay.moonBtn.contains(dx, dy)) {
+            drawerPressedKind = DrawerLayout.HIT_MOON_BTN
+            drawerUi.pressedKind = drawerPressedKind
+            bottomView.invalidate()
+            return
+        }
         if (lay.close.contains(dx, dy)) {
             drawerPressedKind = DrawerLayout.PK_CLOSE
             drawerUi.pressedKind = drawerPressedKind
@@ -3295,6 +4383,7 @@ class GestureController private constructor(
         if (drawerScrollMode && !drawerUi.pickerOpen && !drawerUi.searchFocused) {
             val v = (drawerScrollStart + (drawerScrollStartY - dy)).coerceIn(0f, drawerUi.maxScroll)
             drawerUi.scrollY = v
+            drawerFling.track(v, event.eventTime)
             bottomView.invalidate()
         }
     }
@@ -3312,16 +4401,19 @@ class GestureController private constructor(
             drawerLongFired = false
             drawerMoved = false
             drawerScrollMode = false
-            clearDrawerPress()
+            releaseDrawerPress(clearNow = true)
             return
         }
         val wasMoved = drawerMoved || drawerScrollMode
+        val wasScroll = drawerScrollMode
         drawerMoved = false
         drawerScrollMode = false
         if (cancelled) {
-            clearDrawerPress()
+            drawerFling.stop()
+            releaseDrawerPress(clearNow = true)
             return
         }
+        if (wasScroll) drawerFling.release(drawerUi.scrollY)
         val lay = bottomView.ensureDrawerLayout(drawerUi)
 
         if (drawerUi.pickerOpen) {
@@ -3345,24 +4437,33 @@ class GestureController private constructor(
             return
         }
 
-        clearDrawerPress()
+        releaseDrawerPress()
         bottomView.invalidate()
         if (wasMoved) return
         when (kind) {
+            DrawerLayout.HIT_MOON_BTN -> {
+                clickHaptic()
+                val nextMode = if (topView.m3.isDark) Prefs.THEME_MODE_LIGHT else Prefs.THEME_MODE_DARK
+                Prefs.setThemeMode(service, nextMode)
+                topView.syncTheme(service)
+                bottomView.syncTheme(service)
+                topView.invalidate()
+                bottomView.invalidate()
+            }
             DrawerLayout.PK_CLOSE -> {
                 clickHaptic()
                 closeDrawer()
             }
             DrawerLayout.PK_SEARCH -> {
                 clickHaptic()
-                drawerUi.searchFocused = true
+                setDrawerSearchFocus(true)
                 bottomView.ensureDrawerLayout(drawerUi)
                 bottomView.invalidate()
             }
             DrawerLayout.PK_SEARCH_CLEAR -> {
                 clickHaptic()
                 drawerUi.query = ""
-                drawerUi.scrollY = 0f
+                resetDrawerScroll()
                 updateDrawerList()
                 bottomView.invalidate()
             }
@@ -3370,7 +4471,8 @@ class GestureController private constructor(
                 if (idx in 0..2 && lay != null && lay.sortRects[idx].contains(dx, dy)) {
                     clickHaptic()
                     drawerUi.sort = idx
-                    drawerUi.scrollY = 0f
+                    driveDrawerSort(idx)
+                    resetDrawerScroll()
                     updateDrawerList()
                     bottomView.invalidate()
                 }
@@ -3379,7 +4481,8 @@ class GestureController private constructor(
                 if (idx in 0..2 && lay != null && lay.chips[idx].contains(dx, dy)) {
                     clickHaptic()
                     drawerUi.filter = idx
-                    drawerUi.scrollY = 0f
+                    driveDrawerFilter(idx)
+                    resetDrawerScroll()
                     updateDrawerList()
                     bottomView.invalidate()
                 }
@@ -3398,7 +4501,8 @@ class GestureController private constructor(
                     clickHaptic()
                     drawerUi.query = ""
                     drawerUi.filter = 0
-                    drawerUi.scrollY = 0f
+                    driveDrawerFilter(0)
+                    resetDrawerScroll()
                     updateDrawerList()
                     bottomView.invalidate()
                 }
@@ -3440,17 +4544,32 @@ class GestureController private constructor(
     }
 
     private fun openPicker(e: AppEntry) {
+        if (drawerUi.pickerOpen) return
         drawerUi.pickerOpen = true
         drawerUi.pickerEntry = e
-        clearDrawerPress()
+        releaseDrawerPress(clearNow = true)
+        // 选屏弹层：有弹性地升起（SPATIAL）
+        drawerPickAnim = animEngine.to(
+            drawerPickAnim, drawerUi.pickAnim, 1f, SpringPreset.EXPRESSIVE_SPATIAL, update = uDrawerPick,
+        )
         bottomView.ensureDrawerLayout(drawerUi)
         bottomView.invalidate()
     }
 
     private fun closePicker() {
-        drawerUi.pickerOpen = false
-        drawerUi.pickerEntry = null
-        clearDrawerPress()
+        if (!drawerUi.pickerOpen) return
+        releaseDrawerPress(clearNow = true)
+        // 收起保持 CRITICAL 干脆不弹；结束回调里再清 pickerOpen / pickerEntry，避免弹层闪没
+        drawerPickAnim = animEngine.to(
+            drawerPickAnim, drawerUi.pickAnim, 0f, SpringPreset.CRITICAL,
+            update = uDrawerPick,
+            end = {
+                drawerUi.pickAnim = 0f
+                drawerUi.pickerOpen = false
+                drawerUi.pickerEntry = null
+                bottomView.invalidate()
+            },
+        )
         bottomView.invalidate()
     }
 
@@ -3470,6 +4589,12 @@ class GestureController private constructor(
             bottomView.invalidate()
             val closeOnLaunch = Prefs.getBool(service, Prefs.KEY_DRAWER_CLOSE_ON_LAUNCH, true)
             if (drawerUi.active) {
+                // 选屏弹层直接消失（应用已切到前台），不让动画回调再画一帧
+                if (drawerUi.pickerOpen) {
+                    drawerPickAnim?.let { animEngine.cancel(it) }
+                    drawerPickAnim = null
+                }
+                drawerUi.pickAnim = 0f
                 drawerUi.pickerOpen = false
                 drawerUi.pickerEntry = null
                 if (closeOnLaunch) closeDrawerAndRecents()
@@ -3496,13 +4621,13 @@ class GestureController private constructor(
 
     private fun handleKeyboardKey(code: Int) {
         when (code) {
-            DrawerLayout.CODE_DONE -> drawerUi.searchFocused = false
+            DrawerLayout.CODE_DONE -> setDrawerSearchFocus(false)
             DrawerLayout.CODE_CLEAR -> drawerUi.query = ""
             DrawerLayout.CODE_BACK -> if (drawerUi.query.isNotEmpty()) drawerUi.query = drawerUi.query.dropLast(1)
             DrawerLayout.CODE_SPACE -> drawerUi.query += " "
             else -> if (code > 0) drawerUi.query += code.toChar()
         }
-        drawerUi.scrollY = 0f
+        resetDrawerScroll()
         updateDrawerList()
         bottomView.invalidate()
     }
@@ -3553,6 +4678,215 @@ class GestureController private constructor(
     private fun confirmHaptic() = vibrate(18L, 160)
     private fun clickHaptic() = vibrate(10L, 110)
 
+    /* ======================= DEBUG 验收广播（Release 零残留） ======================= */
+
+    /** 仅 DEBUG：注册验收命令广播（Phase 5 在 FocusTest 模拟器里自动切页 / 截屏）。 */
+    private fun registerDebugReceiver() {
+        if (!BuildConfig.DEBUG) return
+        val r = debugReceiver ?: return
+        val filter = IntentFilter(ACTION_DEBUG_CMD)
+        val ok = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                service.registerReceiver(r, filter, Context.RECEIVER_EXPORTED)
+            } else {
+                @Suppress("UnspecifiedRegisterReceiverFlag")
+                service.registerReceiver(r, filter)
+            }
+        }.isSuccess
+        debugReceiverRegistered = ok
+        if (!ok) Log.w(TAG, "debug receiver register failed")
+    }
+
+    /**
+     * 仅 DEBUG：验收命令分发。
+     *
+     * cmd 取值：open_perf / open_control / open_notifs / open_utility_pad / open_utility_kb /
+     * open_sheet(+type 1..7) / open_recents / open_drawer / set_palette(+palette) /
+     * set_theme(+mode 0..2) / inject_demo_perf / close。
+     * Release 包里 [debugReceiver] 恒为 null，该方法不会被任何路径调用。
+     */
+    private fun onDebugCommand(intent: Intent?) {
+        if (!BuildConfig.DEBUG || intent == null) return
+        val cmd = intent.getStringExtra("cmd") ?: return
+        when (cmd) {
+            "open_perf" -> debugOpenPage(PagerRules.PAGE_PERF)
+            "open_control" -> debugOpenPage(PagerRules.PAGE_CONTROL)
+            "open_notifs" -> debugOpenPage(PagerRules.PAGE_NOTIFS)
+            "open_utility_pad" -> debugOpenPage(PagerRules.PAGE_UTILITY, 0)
+            "open_utility_kb" -> debugOpenPage(PagerRules.PAGE_UTILITY, 1)
+            "open_sheet" -> {
+                val type = intent.getIntExtra("type", SheetLayouts.SHEET_MEM)
+                    .coerceIn(SheetLayouts.SHEET_MEM, SheetLayouts.SHEET_CAL)
+                val page = when (type) {
+                    SheetLayouts.SHEET_MEM, SheetLayouts.SHEET_THERMAL -> PagerRules.PAGE_PERF
+                    SheetLayouts.SHEET_SHOT, SheetLayouts.SHEET_RECORD, SheetLayouts.SHEET_CAL -> PagerRules.PAGE_CONTROL
+                    else -> PagerRules.PAGE_CONTROL
+                }
+                debugOpenPage(page)
+                mainHandler.postDelayed({
+                    if (type == SheetLayouts.SHEET_MEM) openMemSheet() else openSheet(type)
+                }, 340L)
+            }
+            "open_recents" -> {
+                settleTop(open = false, initialProgressVelocity = 0f)
+                mainHandler.postDelayed({ firedRecents() }, 260L)
+            }
+            "open_drawer" -> {
+                settleTop(open = false, initialProgressVelocity = 0f)
+                mainHandler.postDelayed({ openDrawer() }, 260L)
+            }
+            "set_palette" -> {
+                val palette = intent.getStringExtra("palette") ?: return
+                Prefs.setPaletteId(service, palette)
+                topView.syncTheme(service)
+                bottomView.syncTheme(service)
+                topView.invalidate()
+                bottomView.invalidate()
+            }
+            "set_theme" -> {
+                val mode = intent.getIntExtra("mode", Prefs.THEME_MODE_SYSTEM)
+                    .coerceIn(Prefs.THEME_MODE_SYSTEM, Prefs.THEME_MODE_DARK)
+                Prefs.setThemeMode(service, mode)
+                topView.syncTheme(service)
+                bottomView.syncTheme(service)
+                topView.invalidate()
+                bottomView.invalidate()
+            }
+            "inject_demo_perf" -> injectDemoPerf()
+            "close" -> {
+                closeSheet()
+                settleTop(open = false, initialProgressVelocity = 0f)
+                mainHandler.postDelayed({
+                    if (bottomState == BOTTOM_RECENTS || bottomState == BOTTOM_RECENTS_CLOSING) closeRecents()
+                    if (drawerProgress > 0f) closeDrawer()
+                }, 200L)
+            }
+        }
+    }
+
+    /** 仅 DEBUG：直接打开顶面板并落到指定页（[utilTab] 仅实用工具页有效）。 */
+    private fun debugOpenPage(page: Int, utilTab: Int = 0) {
+        if (!BuildConfig.DEBUG) return
+        settleTop(open = true, initialProgressVelocity = 0f)
+        goPage(page, utilTabOverride = if (page == PagerRules.PAGE_UTILITY) utilTab else -1)
+        if (page == PagerRules.PAGE_PERF) topView.ensurePerfLayout()
+    }
+
+    /**
+     * 仅 DEBUG：注入一份逼真的演示数据（60 点实时曲线 + 4 热区温度 + 模拟进程 / Wi-Fi / 蓝牙）。
+     * 只在收到 `inject_demo_perf` 广播时执行——任何正式采样路径都绝不写入假数据。
+     */
+    private fun injectDemoPerf() {
+        if (!BuildConfig.DEBUG) return
+        debugDemoPerfActive = true
+        perfMonitor.stop()
+        val n = 60
+        fun series(base: Float, amp: Float, ripple: Float, phase: Float): FloatArray =
+            FloatArray(n) { i ->
+                val t = i / (n - 1f)
+                val v = base + sin(phase + t * 6.2831855f * 2.1f) * amp +
+                    sin(phase * 2.3f + t * 6.2831855f * 7.7f) * ripple
+                if (v < 0f) 0f else v
+            }
+
+        val fpsCurve = series(116f, 5f, 2.4f, 0.4f)
+        val cpuCurve = series(42f, 13f, 5f, 1.7f)
+        val gpuCurve = series(31f, 10f, 4f, 2.9f)
+        val pwrCurve = series(6.3f, 1.1f, 0.35f, 0.9f)
+        val cpuTempCurve = series(53f, 3.5f, 0.7f, 1.1f)
+        val gpuTempCurve = series(48f, 3f, 0.6f, 2.4f)
+        val batTempCurve = series(34f, 1.1f, 0.2f, 0.2f)
+        val skinTempCurve = series(38f, 1.4f, 0.25f, 3.1f)
+        val frameCurve = FloatArray(n) { 1000f / fpsCurve[it].coerceAtLeast(1f) }
+
+        topView.perfSnapshot = PerfSnapshot(
+            fps = fpsCurve[n - 1],
+            frameTimeMs = frameCurve[n - 1],
+            avgFps = 114f,
+            low1Fps = 98f,
+            jitterMs = 0.7f,
+            refreshHz = 120,
+            fpsStatus = FpsStatus.ACTIVE,
+            fpsSource = FpsSource.SURFACE_FLINGER,
+            targetLayerLabel = "上屏 · 演示",
+            stallCount = 0,
+            cpuPercent = cpuCurve[n - 1].roundToInt(),
+            cpuFreqGhz = 2.4f,
+            cpuTempC = cpuTempCurve[n - 1],
+            gpuPercent = gpuCurve[n - 1].roundToInt(),
+            gpuFreqMhz = 680,
+            gpuTempC = gpuTempCurve[n - 1],
+            gpuModel = "Adreno 730",
+            memUsedGb = 8.3f,
+            memTotalGb = 12f,
+            memAvailGb = 3.7f,
+            memPercent = 69,
+            memUsedMb = 8499L,
+            memTotalMb = 12288L,
+            memAvailMb = 3789L,
+            powerWatts = pwrCurve[n - 1],
+            isCharging = false,
+            batteryPercent = 78,
+            batteryTempC = batTempCurve[n - 1],
+            skinTempC = skinTempCurve[n - 1],
+            peakCpuC = 58f,
+            peakGpuC = 54f,
+            peakBatC = 36f,
+            peakSkinC = 41f,
+            fpsHistory = fpsCurve,
+            fpsHistoryCount = n,
+            frameTimeHistory = frameCurve,
+            frameTimeHistoryCount = n,
+            cpuHistory = cpuCurve,
+            cpuHistoryCount = n,
+            gpuHistory = gpuCurve,
+            gpuHistoryCount = n,
+            pwrHistory = pwrCurve,
+            pwrHistoryCount = n,
+            cpuTempHistory = cpuTempCurve,
+            gpuTempHistory = gpuTempCurve,
+            batTempHistory = batTempCurve,
+            skinTempHistory = skinTempCurve,
+            tempHistoryCount = n,
+            paused = false,
+            sampleIntervalMs = ui.perfIntervalMs,
+            timestampMs = System.currentTimeMillis(),
+            thermalWarnC = ui.thermalWarnC,
+        )
+
+        // 模拟 Wi-Fi / 蓝牙 / 后台进程（仅弹层验收用）
+        state.wifiOn = true
+        state.wifiSsid = "DuoGlide-Demo"
+        state.wifiBandText = "5 GHz"
+        state.wifiRssi = -48
+        state.wifiLinkSpeedMbps = 1200
+        state.wifiNetworks = listOf(
+            WifiNetworkItem("DuoGlide-Demo", "02:00:00:00:00:01", -48, 5180, true, true),
+            WifiNetworkItem("Studio-5G", "02:00:00:00:00:02", -61, 5745, true, false),
+            WifiNetworkItem("Guest", "02:00:00:00:00:03", -72, 2437, false, false),
+        )
+        state.btOn = true
+        state.btConnectedSummary = "演示手柄"
+        state.btDevices = listOf(
+            BtDeviceItem("演示手柄", "AC:12:00:00:00:01", true, 82, "手柄"),
+            BtDeviceItem("演示耳机", "AC:12:00:00:00:02", false, -1, "音频"),
+        )
+        ui.memApps = listOf(
+            RunningAppMem("com.miHoYo.Yuanshen", "原神", 8210, 1284f, false, -1, false),
+            RunningAppMem("com.tencent.mm", "微信", 9321, 642f, false, -1, false),
+            RunningAppMem("com.android.settings", "设置", 4102, 128f, true, 0, false),
+            RunningAppMem(service.packageName, "DuoGlide", 3021, 96f, true, displayId, true),
+            RunningAppMem("com.android.systemui", "系统界面", 1044, 210f, true, 0, true),
+        )
+        ui.memSelectedPkgs.clear()
+        for (app in ui.memApps) if (app.cleanable && app.packageName !in ui.memWhitelistPkgs) {
+            ui.memSelectedPkgs.add(app.packageName)
+        }
+        ui.memLoading = false
+        state.updateLabels()
+        topView.invalidate()
+    }
+
     /* ======================= 生命周期 ======================= */
 
     fun setDebugHotzones(enabled: Boolean) {
@@ -3566,12 +4900,26 @@ class GestureController private constructor(
     fun destroy() {
         stopHoldLoop()
         cancelDrawerLongPress()
+        // 反注册偏好监听与 DEBUG 广播，释放采样线程与进程管理器，杜绝僵尸采样
+        runCatching { prefs.unregisterOnSharedPreferenceChangeListener(prefListener) }
+        if (debugReceiverRegistered) {
+            runCatching { service.unregisterReceiver(debugReceiver) }
+            debugReceiverRegistered = false
+        }
+        runCatching { perfMonitor.release() }
+        runCatching { processManager.release() }
+        // 先把所有惯性滚动停净并摘掉 stepper，再 cancelAll 收掉弹簧（不留任何帧回调）
+        notifsFling.stop()
+        sheetFling.stop()
+        drawerFling.stop()
+        cancelMotionSlots()
+        cancelDrawerMotionSlots()
         animEngine.cancelAll()
         topAnim = null
         bottomAnim = null
         recentsAnim = null
         drawerAnim = null
-        sliderAnim = null
+        sheetAnimRef = null
         toastHideRunnable?.let { mainHandler.removeCallbacks(it) }
         mainHandler.removeCallbacksAndMessages(null)
         if (::system.isInitialized) system.release()

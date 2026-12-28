@@ -69,7 +69,12 @@ object InputBridge {
 
     fun click(button: Int) {
         ensureAsync()
-        enqueue("C ${if (button == 1) 1 else 0}", droppable = false)
+        val code = when (button) {
+            1 -> 1
+            2 -> 2
+            else -> 0
+        }
+        enqueue("C $code", droppable = false)
     }
 
     fun scroll(dy: Float) {

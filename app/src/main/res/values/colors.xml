@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- M0 占位色；最终视觉在 M5 / docs/DESIGN.md 定稿 -->
-    <color name="accent">#FFB86B</color>
-    <color name="ic_launcher_background">#10131A</color>
+    <!-- Material 3 Expressive · 翡翠玉石（emerald）作为系统窗口主色，与自绘 UI 的首屏一致 -->
+    <color name="accent">#FF0B6E4F</color>
+    <color name="m3_seed_emerald">#FF0B6E4F</color>
+    <!-- 窗口背景：浅绿白，避免启动瞬间黑闪 -->
+    <color name="window_background">#FFF2F7F1</color>
+    <!-- 启动器图标底色保持原深色，避免与前景白色图形对比度下降 -->
+    <color name="ic_launcher_background">#FF10131A</color>
 </resources>
